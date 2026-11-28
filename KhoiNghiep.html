@@ -1,0 +1,2398 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduConnect AI — Kết nối học thuật & Định hướng tương lai</title>
+    
+    <!-- Google Fonts hỗ trợ tiếng Việt hoàn hảo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#070e1b',
+                            900: '#0b1528',
+                            800: '#132342',
+                            700: '#1b315c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-primary: #0b1528;
+            --bg-secondary: #132342;
+            --glass-bg: rgba(19, 35, 66, 0.42);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-hover: rgba(255, 255, 255, 0.22);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: #f8fafc;
+            overflow-x: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Canvas 3D cố định toàn màn hình phía sau */
+        #webgl-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 75% 45%, #16294d 0%, #0b1528 55%, #070e1b 100%);
+        }
+
+        /* Lớp phủ hạt mịn tạo chiều sâu điện ảnh giống ảnh gốc */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 50px rgba(4, 10, 22, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            border-color: var(--glass-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 25px 60px rgba(8, 20, 44, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+
+        .glass-pill {
+            background: rgba(25, 45, 82, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .glass-nav {
+            background: rgba(11, 21, 40, 0.72);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Nút trắng phát sáng tinh tế giống ảnh mẫu */
+        .btn-primary-glow {
+            background: linear-gradient(180deg, #ffffff 0%, #e6edf7 100%);
+            color: #0b1528;
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.15), inset 0 1px 0 #ffffff;
+            transition: all 0.25s ease;
+        }
+
+        .btn-primary-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 36px rgba(186, 214, 255, 0.32), inset 0 1px 0 #ffffff;
+        }
+
+        /* Hiệu ứng chữ nổi bật */
+        .hero-serif-italic {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            text-shadow: 0 4px 30px rgba(147, 197, 253, 0.22);
+        }
+
+        /* Scrollbar tinh tế */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070e1b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e355e;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #335591;
+        }
+
+        /* Hiệu ứng xuất hiện mượt mà khi cuộn */
+        .reveal {
+            opacity: 0;
+            transform: translateY(26px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Typing animation cho AI chat */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-400/30 selection:text-white">
+
+    <!-- 3D WebGL Canvas (Sóng lụa 3D + Quả cầu kết nối tri thức & Chim hạc giấy) -->
+    <canvas id="webgl-canvas"></canvas>
+    <div class="noise-overlay"></div>
+
+    <!-- HEADER (Sticky Glass Navbar) -->
+    <header class="fixed top-0 left-0 right-0 z-40 glass-nav transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Logo bên trái giống ảnh -->
+            <a href="#hero" class="flex items-center gap-3 group focus:outline-none">
+                <span class="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center group-hover:border-sky-300/40 transition-colors">
+                    <!-- Icon ngôi sao 4 cánh lấp lánh -->
+                    <svg class="w-5 h-5 text-white group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+                    </svg>
+                </span>
+                <span class="text-lg sm:text-xl font-bold tracking-tight text-white">EduConnect <span class="font-semibold text-sky-200/90">AI</span></span>
+            </a>
+
+            <!-- Menu điều hướng trung tâm (Desktop) -->
+            <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-300">
+                <a href="#problem" class="hover:text-white transition-colors">Vấn đề</a>
+                <a href="#solution" class="hover:text-white transition-colors">Giải pháp</a>
+                <a href="#quiz" class="text-sky-300 hover:text-white font-semibold transition-colors">✦ Trắc nghiệm AI</a>
+                <a href="#audience" class="hover:text-white transition-colors">Khách hàng</a>
+                <a href="#usp" class="hover:text-white transition-colors">Khác biệt</a>
+                <a href="#business-model" class="hover:text-white transition-colors">Mô hình</a>
+                <a href="#roadmap" class="hover:text-white transition-colors">Lộ trình</a>
+            </nav>
+
+            <!-- Cụm nút bên phải giống ảnh mẫu: Nút trắng "+ Hỏi AI" + Nút Menu 3 gạch -->
+            <div class="flex items-center gap-3">
+                <button onclick="openAIModal()" class="btn-primary-glow px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4 text-navy-900" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/>
+                    </svg>
+                    <span>Hỏi AI</span>
+                </button>
+
+                <button onclick="toggleDrawer()" aria-label="Mở menu điều hướng" class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 flex items-center justify-center text-white transition-all cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MOBILE / QUICK NAVIGATION DRAWER -->
+    <div id="nav-drawer" class="fixed inset-0 z-50 hidden">
+        <div onclick="toggleDrawer()" class="absolute inset-0 bg-navy-950/80 backdrop-blur-sm transition-opacity"></div>
+        <div class="absolute top-0 right-0 bottom-0 w-80 max-w-[85vw] bg-[#0d1930] border-l border-white/15 p-6 flex flex-col justify-between shadow-2xl">
+            <div>
+                <div class="flex items-center justify-between pb-6 border-b border-white/10">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-5 h-5 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+                        </svg>
+                        <span class="font-bold text-white">EduConnect AI</span>
+                    </div>
+                    <button onclick="toggleDrawer()" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="mt-6 flex flex-col gap-2">
+                    <a href="#hero" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl hover:bg-white/5 text-slate-200 hover:text-white font-medium transition-colors">01. Trang chủ & Tổng quan</a>
+                    <a href="#problem" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl hover:bg-white/5 text-slate-200 hover:text-white font-medium transition-colors">02. Vấn đề & Thực trạng</a>
+                    <a href="#solution" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl hover:bg-white/5 text-slate-200 hover:text-white font-medium transition-colors">03. Giải pháp & 5 Nhóm ngành</a>
+                    <a href="#quiz" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl bg-sky-400/10 border border-sky-300/20 text-sky-200 hover:text-white font-semibold transition-colors">✦ Trắc nghiệm AI & Đối chiếu Google</a>
+                    <a href="#audience" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl hover:bg-white/5 text-slate-200 hover:text-white font-medium transition-colors">04. Khách hàng mục tiêu</a>
+                    <a href="#usp" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl hover:bg-white/5 text-slate-200 hover:text-white font-medium transition-colors">05. Điểm khác biệt cốt lõi</a>
+                    <a href="#business-model" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl hover:bg-white/5 text-slate-200 hover:text-white font-medium transition-colors">06. Mô hình kinh doanh</a>
+                    <a href="#roadmap" onclick="toggleDrawer()" class="px-4 py-3 rounded-xl hover:bg-white/5 text-slate-200 hover:text-white font-medium transition-colors">07. Định hướng phát triển</a>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-white/10">
+                <button onclick="toggleDrawer(); openAIModal();" class="w-full btn-primary-glow py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2">
+                    <span>✦ Trò chuyện với Trợ lý AI 24/7</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="relative z-10">
+
+        <!-- =========================================================
+             SECTION 1: HERO SECTION (Tái hiện chuẩn bố cục ảnh đính kèm)
+             ========================================================= -->
+        <section id="hero" class="min-h-screen flex items-center pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                <!-- Cột nội dung bên trái -->
+                <div class="lg:col-span-7 space-y-7">
+                    <!-- Badge kính mờ -->
+                    <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl glass-pill text-xs sm:text-sm font-medium text-sky-100/95 shadow-lg">
+                        <svg class="w-4 h-4 text-sky-300 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+                        </svg>
+                        <span>Kết nối học thuật &amp; Định hướng tương lai</span>
+                    </div>
+
+                    <!-- Tiêu đề chính 2 tầng: Sans-serif ExtraBold + Serif Italic -->
+                    <div class="space-y-2">
+                        <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white uppercase leading-[1.12]">
+                            KHÁM PHÁ BẢN THÂN
+                        </h1>
+                        <p class="hero-serif-italic text-4xl sm:text-5xl md:text-[3.65rem] text-white leading-[1.15]">
+                            Chọn đúng con đường
+                        </p>
+                    </div>
+
+                    <!-- Mô tả ngắn gọn súc tích -->
+                    <p class="text-base sm:text-lg text-slate-300/90 max-w-xl leading-relaxed font-normal">
+                        <strong class="text-white font-semibold">EduConnect AI (Kết nối học thuật)</strong> — Nền tảng định hướng và kết nối nghề nghiệp thông minh giúp học sinh và sinh viên khám phá điểm mạnh, sở thích, năng lực và cơ hội nghề nghiệp để đưa ra lựa chọn học tập phù hợp hơn.
+                    </p>
+
+                    <!-- CTA Buttons -->
+                    <div class="pt-2 flex flex-wrap items-center gap-4">
+                        <a href="#quiz" class="btn-primary-glow px-7 py-3.5 rounded-xl font-semibold text-sm sm:text-base inline-flex items-center gap-2.5">
+                            <span>✦ Trắc nghiệm định hướng</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+                            </svg>
+                        </a>
+
+                        <button onclick="openAIModal()" class="px-6 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-medium text-sm sm:text-base inline-flex items-center gap-2 transition-all cursor-pointer backdrop-blur-md">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span>Hỏi Trợ lý AI &amp; Google 24/7</span>
+                        </button>
+                    </div>
+
+                    <!-- Chỉ số niềm tin nhanh -->
+                    <div class="pt-6 grid grid-cols-3 gap-4 max-w-lg border-t border-white/10">
+                        <div>
+                            <div class="text-xl sm:text-2xl font-bold text-white">5 Nhóm</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Ngành trọng điểm</div>
+                        </div>
+                        <div>
+                            <div class="text-xl sm:text-2xl font-bold text-sky-300">24/7 AI</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Tư vấn cá nhân hóa</div>
+                        </div>
+                        <div>
+                            <div class="text-xl sm:text-2xl font-bold text-white">RIASEC</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Trắc nghiệm năng lực</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột phải để không gian thoáng cho Quả cầu 3D & Chim hạc giấy hiển thị trọn vẹn -->
+                <div class="lg:col-span-5 h-[280px] sm:h-[360px] lg:h-[480px] flex items-end justify-center lg:justify-end pointer-events-none">
+                    <div class="glass-pill px-4 py-2.5 rounded-2xl text-xs text-slate-300/90 flex items-center gap-2.5 mb-2 pointer-events-auto">
+                        <span class="inline-block w-2 h-2 rounded-full bg-sky-300 animate-ping"></span>
+                        <span>Di chuột hoặc cuộn trang để tương tác không gian tri thức 3D</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 2: VẤN ĐỀ & THỰC TRẠNG (The Problem)
+             ========================================================= -->
+        <section id="problem" class="py-24 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-7xl mx-auto">
+                <div class="max-w-3xl mb-14 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-semibold uppercase tracking-wider text-sky-300 mb-4">
+                        02. Bối cảnh &amp; Thách thức
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                        Vấn đề cấp thiết trong <span class="hero-serif-italic font-normal text-sky-200">định hướng nghề nghiệp</span> hiện nay
+                    </h2>
+                    <p class="text-slate-300/85 mt-4 text-base sm:text-lg leading-relaxed">
+                        Hàng trăm nghìn học sinh, sinh viên đứng trước ngưỡng cửa tương lai nhưng thiếu đi bản đồ dữ liệu trực quan và sự dẫn dắt kịp thời.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Thẻ 1: Thực trạng -->
+                    <div class="glass-card rounded-3xl p-8 sm:p-10 reveal relative overflow-hidden">
+                        <div class="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-sky-400/10 blur-3xl pointer-events-none"></div>
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="px-3.5 py-1 rounded-lg bg-sky-400/15 border border-sky-300/25 text-sky-200 text-xs font-semibold uppercase tracking-wider">
+                                Thực trạng hiện nay
+                            </span>
+                            <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-sky-300">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <h3 class="text-2xl font-bold text-white mb-4">
+                            Thông tin phân tán, thiếu tính hệ thống và chưa trực quan
+                        </h3>
+                        <p class="text-slate-300/90 leading-relaxed mb-6">
+                            Học sinh, sinh viên gặp nhiều khó khăn trong việc xác định năng lực cốt lõi để chọn ngành nghề phù hợp. Nguồn dữ liệu về 5 nhóm ngành trọng điểm còn rời rạc, khó so sánh và thiếu góc nhìn thực tế:
+                        </p>
+
+                        <!-- 5 tag nhóm ngành -->
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Kinh tế</span>
+                            <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Y tế</span>
+                            <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Xã hội</span>
+                            <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Công nghệ</span>
+                            <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Nghệ thuật</span>
+                        </div>
+                    </div>
+
+                    <!-- Thẻ 2: Hậu quả -->
+                    <div class="glass-card rounded-3xl p-8 sm:p-10 reveal relative overflow-hidden">
+                        <div class="absolute -bottom-20 -right-20 w-56 h-56 rounded-full bg-rose-400/10 blur-3xl pointer-events-none"></div>
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="px-3.5 py-1 rounded-lg bg-rose-400/15 border border-rose-300/25 text-rose-200 text-xs font-semibold uppercase tracking-wider">
+                                Hệ quả kéo theo
+                            </span>
+                            <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-rose-300">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <h3 class="text-2xl font-bold text-white mb-4">
+                            Lãng phí lớn về thời gian, cơ hội và nguồn lực tài chính
+                        </h3>
+                        <p class="text-slate-300/90 leading-relaxed mb-6">
+                            Việc quyết định theo cảm tính hoặc xu hướng đám đông dẫn đến tỉ lệ <strong class="text-white">chọn sai ngành, bỏ học giữa chừng hoặc làm trái ngành</strong> sau tốt nghiệp ở mức cao — tạo ra gánh nặng chi phí cho gia đình và làm giảm hiệu quả nguồn nhân lực xã hội.
+                        </p>
+
+                        <div class="grid grid-cols-2 gap-4 pt-2 border-t border-white/10">
+                            <div>
+                                <div class="text-lg font-bold text-rose-200">Chọn sai &amp; Bỏ học</div>
+                                <div class="text-xs text-slate-400">Mất phương hướng từ năm 1–2</div>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold text-rose-200">Làm trái ngành</div>
+                                <div class="text-xs text-slate-400">Lãng phí 4+ năm đào tạo đại học</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 3: GIẢI PHÁP ĐỘT PHÁ & 5 NHÓM NGÀNH (The Solution)
+             ========================================================= -->
+        <section id="solution" class="py-24 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center max-w-3xl mx-auto mb-16 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-semibold uppercase tracking-wider text-sky-300 mb-4">
+                        03. Hệ sinh thái giải pháp
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                        Nền tảng <span class="hero-serif-italic font-normal text-sky-200">Kết nối học thuật</span> toàn diện
+                    </h2>
+                    <p class="text-slate-300/85 mt-4 text-base sm:text-lg leading-relaxed">
+                        Hợp nhất dữ liệu 5 nhóm ngành chuẩn hóa, kho bài nghiên cứu chuyên sâu, công cụ trắc nghiệm tính cách và Trợ lý AI tư vấn 24/7 trên một không gian duy nhất.
+                    </p>
+                </div>
+
+                <!-- 3 Trụ cột giải pháp -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14 reveal">
+                    <div class="glass-card rounded-2xl p-6">
+                        <div class="w-11 h-11 rounded-xl bg-sky-400/15 border border-sky-300/25 flex items-center justify-center text-sky-300 mb-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">5 Nhóm ngành &amp; Bài nghiên cứu</h3>
+                        <p class="text-sm text-slate-300/85 leading-relaxed">
+                            Hệ thống hóa đầy đủ Kinh tế, Y tế, Xã hội, Công nghệ, Nghệ thuật kèm hệ thống bài nghiên cứu học thuật và xu hướng nhân lực.
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6">
+                        <div class="w-11 h-11 rounded-xl bg-indigo-400/15 border border-indigo-300/25 flex items-center justify-center text-indigo-300 mb-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Trợ lý AI tư vấn 24/7</h3>
+                        <p class="text-sm text-slate-300/85 leading-relaxed">
+                            Phân tích hồ sơ cá nhân, giải đáp thắc mắc chuyên sâu và đề xuất lộ trình chọn khối, chọn trường phù hợp theo thời gian thực.
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-400/15 border border-emerald-300/25 flex items-center justify-center text-emerald-300 mb-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Góc nhìn thực tế &amp; Trắc nghiệm</h3>
+                        <p class="text-sm text-slate-300/85 leading-relaxed">
+                            Bộ công cụ khám phá nghề nghiệp theo tính cách (RIASEC/MBTI) kết hợp chia sẻ trải nghiệm thực tế từ sinh viên và chuyên gia.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Interactive Explorer cho 5 Nhóm ngành -->
+                <div class="glass-card rounded-3xl p-6 sm:p-10 reveal">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-bold text-white">Khám phá 5 Nhóm ngành trọng điểm</h3>
+                            <p class="text-sm text-slate-300/80 mt-1">Chọn từng nhóm ngành để xem tổng quan, kỹ năng cốt lõi và bài nghiên cứu tiêu biểu</p>
+                        </div>
+
+                        <!-- Tabs điều hướng 5 nhóm ngành -->
+                        <div id="sector-tabs" class="flex flex-wrap gap-2">
+                            <button onclick="selectSector('tech')" data-sector="tech" class="sector-tab active px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-white text-navy-900 shadow">
+                                Công nghệ
+                            </button>
+                            <button onclick="selectSector('econ')" data-sector="econ" class="sector-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-white/5 text-slate-300 hover:bg-white/10">
+                                Kinh tế
+                            </button>
+                            <button onclick="selectSector('health')" data-sector="health" class="sector-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-white/5 text-slate-300 hover:bg-white/10">
+                                Y tế
+                            </button>
+                            <button onclick="selectSector('social')" data-sector="social" class="sector-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-white/5 text-slate-300 hover:bg-white/10">
+                                Xã hội
+                            </button>
+                            <button onclick="selectSector('art')" data-sector="art" class="sector-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-white/5 text-slate-300 hover:bg-white/10">
+                                Nghệ thuật
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Nội dung chi tiết động của từng ngành -->
+                    <div id="sector-content" class="pt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <!-- Sẽ được render bằng JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 3.5: TRẮC NGHIỆM ĐỊNH HƯỚNG ĐA CHIỀU & ĐỐI CHIẾU GOOGLE
+             ========================================================= -->
+        <section id="quiz" class="py-24 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center max-w-3xl mx-auto mb-12 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-semibold uppercase tracking-wider text-sky-300 mb-4">
+                        <span>✦ Công cụ đánh giá thông minh &amp; Đối chiếu dữ liệu thực</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                        Trắc nghiệm <span class="hero-serif-italic font-normal text-sky-200">Tính cách – Môn học – Sở thích</span>
+                    </h2>
+                    <p class="text-slate-300/85 mt-4 text-base sm:text-lg leading-relaxed">
+                        Hoàn thành khảo sát 3 bước để hệ thống tính toán chỉ số Holland RIASEC, đối chiếu trực tiếp dữ liệu tuyển sinh, điểm chuẩn và xu hướng thị trường từ Google Search.
+                    </p>
+                </div>
+
+                <!-- Khung Trắc nghiệm Glassmorphism -->
+                <div class="glass-card rounded-3xl p-6 sm:p-10 reveal relative overflow-hidden">
+                    <!-- Thanh tiến trình 3 bước -->
+                    <div id="quiz-stepper" class="mb-8 pb-6 border-b border-white/10">
+                        <div class="flex items-center justify-between text-xs sm:text-sm font-semibold mb-3">
+                            <button type="button" onclick="goToQuizStep(1)" id="step-label-1" class="text-sky-300 flex items-center gap-2 cursor-pointer">
+                                <span class="w-6 h-6 rounded-full bg-sky-400 text-navy-900 font-bold flex items-center justify-center text-xs">1</span>
+                                <span>Tính cách RIASEC</span>
+                            </button>
+                            <button type="button" onclick="goToQuizStep(2)" id="step-label-2" class="text-slate-400 flex items-center gap-2 cursor-pointer">
+                                <span class="w-6 h-6 rounded-full bg-white/10 text-slate-300 font-bold flex items-center justify-center text-xs">2</span>
+                                <span>Môn học &amp; Khối thi</span>
+                            </button>
+                            <button type="button" onclick="goToQuizStep(3)" id="step-label-3" class="text-slate-400 flex items-center gap-2 cursor-pointer">
+                                <span class="w-6 h-6 rounded-full bg-white/10 text-slate-300 font-bold flex items-center justify-center text-xs">3</span>
+                                <span>Sở thích &amp; Môi trường</span>
+                            </button>
+                        </div>
+                        <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                            <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-400 rounded-full transition-all duration-500" style="width: 33.33%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 1: TÍNH CÁCH HOLLAND RIASEC (6 NHÓM) -->
+                    <div id="quiz-step-1" class="space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-xl font-bold text-white">Bước 1: Đánh giá xu hướng tính cách Holland (RIASEC)</h3>
+                                <p class="text-sm text-slate-300/80 mt-1">Chấm điểm mức độ phù hợp với bản thân từ <strong class="text-white">1 (Rất không giống)</strong> đến <strong class="text-white">5 (Rất giống bạn)</strong>.</p>
+                            </div>
+                            <span class="text-xs px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-sky-200 self-start">6 nhóm năng lực cốt lõi</span>
+                        </div>
+
+                        <div id="riasec-questions-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Render động bằng JS -->
+                        </div>
+
+                        <div class="pt-4 flex justify-end">
+                            <button type="button" onclick="goToQuizStep(2)" class="btn-primary-glow px-7 py-3 rounded-xl font-semibold text-sm inline-flex items-center gap-2 cursor-pointer">
+                                <span>Tiếp tục Bước 2: Môn học</span>
+                                <span>→</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 2: MÔN HỌC THẾ MẠNH, KHỐI THI & HỌC LỰC -->
+                    <div id="quiz-step-2" class="hidden space-y-7">
+                        <div>
+                            <h3 class="text-xl font-bold text-white">Bước 2: Môn học thế mạnh, Tổ hợp khối thi &amp; Học lực</h3>
+                            <p class="text-sm text-slate-300/80 mt-1">Chọn từ 1 đến 4 môn học bạn đạt điểm cao hoặc yêu thích nhất ở bậc THPT.</p>
+                        </div>
+
+                        <!-- 10 Môn học phổ thông -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-3">1. Chọn các môn học thế mạnh của bạn:</label>
+                            <div id="subjects-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                                <!-- Render động bằng JS -->
+                            </div>
+                        </div>
+
+                        <!-- Khối thi dự kiến & Học lực -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-3">2. Tổ hợp khối thi dự kiến:</label>
+                                <div id="exam-blocks-grid" class="flex flex-wrap gap-2">
+                                    <!-- Render động bằng JS -->
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-3">3. Mức học lực / Điểm trung bình tổ hợp:</label>
+                                <div id="academic-level-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <!-- Render động bằng JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 flex items-center justify-between">
+                            <button type="button" onclick="goToQuizStep(1)" class="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-sm font-medium text-slate-200 cursor-pointer">
+                                ← Quay lại Bước 1
+                            </button>
+                            <button type="button" onclick="goToQuizStep(3)" class="btn-primary-glow px-7 py-3 rounded-xl font-semibold text-sm inline-flex items-center gap-2 cursor-pointer">
+                                <span>Tiếp tục Bước 3: Sở thích</span>
+                                <span>→</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 3: SỞ THÍCH, GIÁ TRỊ NGHỀ NGHIỆP & KHU VỰC MỤC TIÊU -->
+                    <div id="quiz-step-3" class="hidden space-y-7">
+                        <div>
+                            <h3 class="text-xl font-bold text-white">Bước 3: Sở thích cá nhân, Kỹ năng mềm &amp; Mục tiêu đào tạo</h3>
+                            <p class="text-sm text-slate-300/80 mt-1">Những yếu tố này giúp AI cá nhân hóa danh sách chuyên ngành và trường đại học sát thực tế nhất.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-3">1. Hoạt động &amp; Sở thích nổi bật (chọn nhiều):</label>
+                            <div id="interests-grid" class="flex flex-wrap gap-2.5">
+                                <!-- Render động bằng JS -->
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-3">2. Môi trường &amp; Giá trị nghề nghiệp ưu tiên:</label>
+                                <div id="work-values-grid" class="flex flex-wrap gap-2">
+                                    <!-- Render động bằng JS -->
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-3">3. Khu vực học tập / Trường đại học mục tiêu:</label>
+                                <select id="target-region-select" class="w-full bg-[#0b1528]/90 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-300">
+                                    <option value="TP. Hồ Chí Minh & Khu vực phía Nam">TP. Hồ Chí Minh &amp; Khu vực phía Nam</option>
+                                    <option value="Hà Nội & Khu vực phía Bắc">Hà Nội &amp; Khu vực phía Bắc</option>
+                                    <option value="Đà Nẵng & Khu vực miền Trung">Đà Nẵng &amp; Khu vực miền Trung</option>
+                                    <option value="Toàn quốc (Các trường top đầu Việt Nam)">Toàn quốc (Các trường Đại học top đầu Việt Nam)</option>
+                                    <option value="Du học Quốc tế / Chương trình liên kết">Du học Quốc tế / Chương trình liên kết</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="quiz-validation-msg" class="hidden p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs"></div>
+
+                        <div class="pt-4 flex flex-wrap items-center justify-between gap-4">
+                            <button type="button" onclick="goToQuizStep(2)" class="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-sm font-medium text-slate-200 cursor-pointer">
+                                ← Quay lại Bước 2
+                            </button>
+                            <button type="button" onclick="submitCareerQuiz()" class="btn-primary-glow px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base inline-flex items-center gap-2.5 cursor-pointer">
+                                <svg class="w-4 h-4 text-navy-900" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/>
+                                </svg>
+                                <span>Phân tích &amp; Đối chiếu dữ liệu Google</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 4: KẾT QUẢ PHÂN TÍCH & ĐỐI CHIẾU GOOGLE SEARCH -->
+                    <div id="quiz-result-panel" class="hidden space-y-8">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+                            <div>
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-emerald-200 text-xs font-semibold mb-2">
+                                    ✓ Đã hoàn tất phân tích &amp; đối chiếu Google Search
+                                </div>
+                                <h3 class="text-2xl font-bold text-white">Hồ sơ Định hướng Nghề nghiệp Cá nhân hóa</h3>
+                            </div>
+                            <button type="button" onclick="resetCareerQuiz()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-slate-200 cursor-pointer self-start">
+                                ↻ Làm lại bài trắc nghiệm
+                            </button>
+                        </div>
+
+                        <!-- Biểu đồ RIASEC 6 chiều + Mức độ phù hợp 5 nhóm ngành -->
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <div class="lg:col-span-6 p-6 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="font-bold text-white text-base">1. Biểu đồ chỉ số Holland (RIASEC)</h4>
+                                    <span id="top-riasec-badge" class="px-2.5 py-1 rounded-lg bg-sky-400/20 text-sky-200 text-xs font-bold"></span>
+                                </div>
+                                <div id="riasec-bars-container" class="space-y-3 pt-1"></div>
+                            </div>
+
+                            <div class="lg:col-span-6 p-6 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="font-bold text-white text-base">2. Độ tương thích 5 nhóm ngành EduConnect</h4>
+                                    <span class="text-xs text-slate-400">Tỷ lệ % phù hợp</span>
+                                </div>
+                                <div id="sector-match-container" class="space-y-3 pt-1"></div>
+                            </div>
+                        </div>
+
+                        <!-- Báo cáo đối chiếu trực tiếp từ Gemini + Google Search Grounding -->
+                        <div class="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#132649]/90 to-[#0c182e]/90 border border-sky-300/25 space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-xl bg-white text-navy-900 flex items-center justify-center font-bold shadow">G</div>
+                                    <div>
+                                        <h4 class="font-bold text-white text-base">Báo cáo Đối chiếu Tuyển sinh &amp; Thị trường từ Google Search</h4>
+                                        <p class="text-xs text-sky-200/80">Tổng hợp tổ hợp xét tuyển, trường đại học uy tín, điểm chuẩn tham khảo &amp; triển vọng lương</p>
+                                    </div>
+                                </div>
+                                <span id="quiz-google-status" class="px-3 py-1 rounded-full bg-sky-400/15 text-sky-200 text-xs font-medium">
+                                    Đang tra cứu Google...
+                                </span>
+                            </div>
+
+                            <div id="quiz-ai-report-body" class="text-sm sm:text-base text-slate-200 leading-relaxed space-y-3">
+                                <!-- Nội dung phân tích AI + Google Grounding -->
+                            </div>
+
+                            <!-- Nguồn tham khảo từ Google Search -->
+                            <div id="quiz-google-sources" class="hidden pt-4 border-t border-white/10">
+                                <div class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-2.5">Nguồn dữ liệu đối chiếu trực tiếp từ Google:</div>
+                                <div id="quiz-sources-list" class="flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <!-- Nút chuyển hồ sơ sang Chatbox AI -->
+                            <div class="pt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/10">
+                                <p class="text-xs text-slate-400">Bạn muốn hỏi sâu hơn về học phí, chương trình học hoặc lộ trình ôn thi của các ngành trên?</p>
+                                <button type="button" onclick="discussQuizInChat()" class="btn-primary-glow px-6 py-3 rounded-xl font-bold text-sm inline-flex items-center gap-2 cursor-pointer">
+                                    <span>✦ Thảo luận kết quả này với Trợ lý AI</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 4: KHÁCH HÀNG MỤC TIÊU & THỊ TRƯỜNG (Target Audience)
+             ========================================================= -->
+        <section id="audience" class="py-24 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-7xl mx-auto">
+                <div class="max-w-3xl mb-14 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-semibold uppercase tracking-wider text-sky-300 mb-4">
+                        04. Khách hàng mục tiêu &amp; Thị trường
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                        Đồng hành cùng <span class="hero-serif-italic font-normal text-sky-200">thế hệ trẻ</span> và hệ sinh thái giáo dục
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Khách hàng chính (7 cột) -->
+                    <div class="lg:col-span-7 glass-card rounded-3xl p-8 sm:p-10 reveal border-sky-300/20">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-sky-400/15 border border-sky-300/30 text-sky-200 text-xs font-bold uppercase tracking-wider mb-6">
+                            Khách hàng chính (Primary)
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-bold text-white mb-6">
+                            Người học tại các cột mốc quyết định tương lai
+                        </h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
+                                <div class="w-10 h-10 rounded-xl bg-sky-400/20 text-sky-300 flex items-center justify-center font-bold mb-4">12</div>
+                                <h4 class="text-lg font-bold text-white mb-2">Học sinh THPT</h4>
+                                <p class="text-sm text-slate-300/85 leading-relaxed">
+                                    Giai đoạn chuẩn bị chọn tổ hợp môn, khối thi và đăng ký nguyện vọng ngành học đại học. Cần bản đồ năng lực rõ ràng và tư vấn AI chính xác.
+                                </p>
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-400/20 text-indigo-300 flex items-center justify-center font-bold mb-4">ĐH</div>
+                                <h4 class="text-lg font-bold text-white mb-2">Sinh viên năm nhất &amp; năm hai</h4>
+                                <p class="text-sm text-slate-300/85 leading-relaxed">
+                                    Giai đoạn định hình chuyên ngành sâu, tìm kiếm tài liệu nghiên cứu học thuật hoặc cần định hướng chuyển đổi ngành kịp thời.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khách hàng thứ cấp (5 cột) -->
+                    <div class="lg:col-span-5 glass-card rounded-3xl p-8 sm:p-10 reveal flex flex-col justify-between">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-slate-200 text-xs font-bold uppercase tracking-wider mb-6">
+                                Khách hàng thứ cấp (Secondary)
+                            </div>
+                            <h3 class="text-2xl font-bold text-white mb-6">
+                                Gia đình &amp; Tổ chức giáo dục
+                            </h3>
+
+                            <div class="space-y-5">
+                                <div class="flex items-start gap-4">
+                                    <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-sky-300 shrink-0 mt-0.5">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-base font-bold text-white">Phụ huynh học sinh</h4>
+                                        <p class="text-sm text-slate-300/85 mt-1 leading-relaxed">
+                                            Cần nguồn thông tin khách quan, minh bạch về triển vọng nghề nghiệp và học phí để thấu hiểu, đồng hành cùng con.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start gap-4 pt-4 border-t border-white/10">
+                                    <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-sky-300 shrink-0 mt-0.5">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-base font-bold text-white">Cơ sở giáo dục &amp; Trường học</h4>
+                                        <p class="text-sm text-slate-300/85 mt-1 leading-relaxed">
+                                            Các trường THPT, Đại học, Cao đẳng cần nền tảng số hóa hiện đại để hỗ trợ công tác hướng nghiệp và kết nối tuyển sinh.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 5: ĐIỂM KHÁC BIỆT CỐT LÕI (Unique Value Proposition)
+             ========================================================= -->
+        <section id="usp" class="py-24 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center max-w-3xl mx-auto mb-16 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-semibold uppercase tracking-wider text-sky-300 mb-4">
+                        05. Lợi thế cạnh tranh
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                        Điểm khác biệt làm nên <span class="hero-serif-italic font-normal text-sky-200">EduConnect AI</span>
+                    </h2>
+                </div>
+
+                <!-- Bento Grid 3 cột -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- USP 1 -->
+                    <div class="glass-card rounded-3xl p-8 reveal flex flex-col justify-between group">
+                        <div>
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-400/25 to-indigo-500/20 border border-sky-300/30 flex items-center justify-center text-sky-200 mb-6 group-hover:scale-105 transition-transform">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25z"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-sky-300/80">01 / Cá nhân hóa thông minh</span>
+                            <h3 class="text-xl font-bold text-white mt-2 mb-3">Tích hợp Trợ lý AI</h3>
+                            <p class="text-slate-300/85 text-sm leading-relaxed">
+                                Đưa ra lời khuyên cá nhân hóa nhanh chóng và có cơ sở dữ liệu dựa trên tổ hợp <strong class="text-white">sở thích cá nhân, điểm số học tập và xu hướng thị trường lao động</strong> thực tế.
+                            </p>
+                        </div>
+                        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-sky-200">
+                            <span>Phản hồi tức thì 24/7</span>
+                            <button onclick="openAIModal()" class="underline hover:text-white cursor-pointer">Thử ngay →</button>
+                        </div>
+                    </div>
+
+                    <!-- USP 2 -->
+                    <div class="glass-card rounded-3xl p-8 reveal flex flex-col justify-between group">
+                        <div>
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400/20 to-teal-500/20 border border-emerald-300/30 flex items-center justify-center text-emerald-200 mb-6 group-hover:scale-105 transition-transform">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-emerald-300/80">02 / Cấu trúc tri thức</span>
+                            <h3 class="text-xl font-bold text-white mt-2 mb-3">Hệ thống hóa bài bản</h3>
+                            <p class="text-slate-300/85 text-sm leading-relaxed">
+                                Cung cấp bức tranh tổng thể xuyên suốt từ <strong class="text-white">5 nhóm ngành lớn đến mô tả công việc cụ thể</strong>, yêu cầu kỹ năng, lộ trình học tập và bài nghiên cứu học thuật liên quan.
+                            </p>
+                        </div>
+                        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-emerald-200">
+                            <span>Từ tổng quan đến chuyên sâu</span>
+                            <span>100% Chuẩn hóa</span>
+                        </div>
+                    </div>
+
+                    <!-- USP 3 -->
+                    <div class="glass-card rounded-3xl p-8 reveal flex flex-col justify-between group">
+                        <div>
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-400/20 to-indigo-500/20 border border-purple-300/30 flex items-center justify-center text-purple-200 mb-6 group-hover:scale-105 transition-transform">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-purple-300/80">03 / Trải nghiệm người dùng</span>
+                            <h3 class="text-xl font-bold text-white mt-2 mb-3">Giao diện trực quan</h3>
+                            <p class="text-slate-300/85 text-sm leading-relaxed">
+                                Thiết kế hiện đại, trực quan, dễ tiếp cận trên <strong class="text-white">đa nền tảng (Desktop, Tablet, Mobile)</strong>, tối ưu hóa trải nghiệm tìm kiếm và tương tác cho thế hệ học sinh Gen Z.
+                            </p>
+                        </div>
+                        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-purple-200">
+                            <span>Tương thích mọi thiết bị</span>
+                            <span>UX tối ưu</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 6: MÔ HÌNH KINH DOANH DỰ KIẾN (Business Model)
+             ========================================================= -->
+        <section id="business-model" class="py-24 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center max-w-3xl mx-auto mb-16 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-semibold uppercase tracking-wider text-sky-300 mb-4">
+                        06. Mô hình kinh doanh dự kiến
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                        Chiến lược tăng trưởng <span class="hero-serif-italic font-normal text-sky-200">bền vững &amp; linh hoạt</span>
+                    </h2>
+                    <p class="text-slate-300/85 mt-4 text-base sm:text-lg">
+                        Kết hợp mô hình Freemium mở rộng cộng đồng người học cùng giải pháp tư vấn chuyên sâu và hợp tác giáo dục B2B.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+                    <!-- Gói 1: Bản Miễn Phí (Free) -->
+                    <div class="glass-card rounded-3xl p-8 reveal flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-3 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-semibold">Cộng đồng</span>
+                                <span class="text-sm font-medium text-slate-400">Freemium</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-white">Bản Miễn Phí (Free)</h3>
+                            <div class="mt-3 mb-6">
+                                <span class="text-3xl font-extrabold text-white">0đ</span>
+                                <span class="text-sm text-slate-400"> / trọn đời</span>
+                            </div>
+                            <p class="text-sm text-slate-300/85 pb-6 border-b border-white/10">
+                                Dành cho mọi học sinh, sinh viên tiếp cận tri thức hướng nghiệp nền tảng một cách bình đẳng.
+                            </p>
+
+                            <ul class="mt-6 space-y-3.5 text-sm text-slate-200">
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Tra cứu toàn bộ thông tin 5 nhóm ngành chuẩn hóa</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Đọc các bài viết tư vấn &amp; tổng quan nghề nghiệp cơ bản</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Trải nghiệm hỏi đáp nhanh với Trợ lý AI giới hạn lượt/ngày</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <a href="#solution" class="mt-8 w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-center text-sm font-semibold text-white transition-colors">
+                            Bắt đầu tra cứu miễn phí
+                        </a>
+                    </div>
+
+                    <!-- Gói 2: Dịch vụ Trả Phí (Nổi bật) -->
+                    <div class="glass-card rounded-3xl p-8 reveal flex flex-col justify-between border-sky-300/40 bg-gradient-to-b from-[#1a315c]/80 to-[#11203d]/80 relative">
+                        <div class="absolute -top-3.5 right-6 px-3.5 py-1 rounded-full bg-white text-navy-900 text-xs font-extrabold uppercase tracking-wider shadow-lg">
+                            Cá nhân hóa 1-1
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-3 py-1 rounded-full bg-sky-400/20 text-sky-200 text-xs font-semibold">Học sinh &amp; Sinh viên</span>
+                                <span class="text-sm font-medium text-sky-200">Premium</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-white">Dịch vụ Trả Phí</h3>
+                            <div class="mt-3 mb-6">
+                                <span class="text-3xl font-extrabold text-white">Gói Chuyên Sâu</span>
+                                <span class="text-sm text-sky-200/80"> / theo kỳ</span>
+                            </div>
+                            <p class="text-sm text-slate-200/90 pb-6 border-b border-white/15">
+                                Mở khóa toàn bộ sức mạnh phân tích dữ liệu cá nhân và đồng hành chuyên sâu cùng AI.
+                            </p>
+
+                            <ul class="mt-6 space-y-3.5 text-sm text-white">
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span><strong>Trải nghiệm tư vấn AI chuyên sâu:</strong> Phân tích đa chiều sở thích, học bạ và xu hướng thị trường</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span><strong>Bài trắc nghiệm chuyên sâu:</strong> Đánh giá tính cách, năng lực tiềm ẩn và xuất báo cáo định hướng chi tiết</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Truy cập kho bài nghiên cứu học thuật &amp; case-study thực tế độc quyền</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <button onclick="openAIModal()" class="mt-8 w-full btn-primary-glow py-3.5 rounded-xl text-sm font-bold cursor-pointer">
+                            Trải nghiệm Trợ lý AI ngay
+                        </button>
+                    </div>
+
+                    <!-- Gói 3: Hợp tác Quảng cáo / Tài trợ -->
+                    <div class="glass-card rounded-3xl p-8 reveal flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-3 py-1 rounded-full bg-indigo-400/20 text-indigo-200 text-xs font-semibold">Đối tác giáo dục</span>
+                                <span class="text-sm font-medium text-slate-400">B2B Partnership</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-white">Hợp tác Quảng cáo &amp; Tài trợ</h3>
+                            <div class="mt-3 mb-6">
+                                <span class="text-3xl font-extrabold text-white">Đối tác Tuyển sinh</span>
+                            </div>
+                            <p class="text-sm text-slate-300/85 pb-6 border-b border-white/10">
+                                Cầu nối trực tiếp giữa các cơ sở đào tạo uy tín với hàng trăm nghìn học sinh đang tìm kiếm ngành học phù hợp.
+                            </p>
+
+                            <ul class="mt-6 space-y-3.5 text-sm text-slate-200">
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Liên kết đặt banner &amp; chuyên trang giới thiệu tuyển sinh chuẩn mục tiêu</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Đồng hành cùng các trường Đại học, Cao đẳng và Trung tâm đào tạo</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Tài trợ học bổng, hội thảo hướng nghiệp &amp; ngày hội Open Day</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <button onclick="openPartnerToast()" class="mt-8 w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-center text-sm font-semibold text-white transition-colors cursor-pointer">
+                            Đăng ký hợp tác tuyển sinh
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 7: ĐỊNH HƯỚNG PHÁT TRIỂN (Development Roadmap)
+             ========================================================= -->
+        <section id="roadmap" class="py-24 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-7xl mx-auto">
+                <div class="max-w-3xl mb-16 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-semibold uppercase tracking-wider text-sky-300 mb-4">
+                        07. Định hướng phát triển
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                        Lộ trình hiện thực hóa <span class="hero-serif-italic font-normal text-sky-200">tầm nhìn EduConnect AI</span>
+                    </h2>
+                </div>
+
+                <!-- Timeline 3 Giai đoạn -->
+                <div class="relative">
+                    <!-- Đường nối ánh sáng trên Desktop -->
+                    <div class="hidden lg:block absolute top-10 left-8 right-8 h-[2px] bg-gradient-to-r from-sky-400/60 via-indigo-400/50 to-emerald-400/60"></div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative">
+                        <!-- Giai đoạn 1 -->
+                        <div class="glass-card rounded-3xl p-8 reveal relative">
+                            <div class="w-12 h-12 rounded-2xl bg-sky-400 text-navy-900 font-extrabold text-lg flex items-center justify-center shadow-lg shadow-sky-400/30 mb-6 relative z-10">
+                                01
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Giai đoạn 1 • Nền tảng &amp; AI</span>
+                            <h3 class="text-xl font-bold text-white mt-2 mb-3">
+                                Hoàn thiện Website &amp; Tích hợp Chatbot AI
+                            </h3>
+                            <p class="text-sm text-slate-300/85 leading-relaxed">
+                                Xây dựng hoàn chỉnh nền tảng website Kết nối học thuật, chuẩn hóa cơ sở dữ liệu 5 nhóm ngành nghề, kho bài nghiên cứu và tích hợp Chatbot AI tư vấn thông minh.
+                            </p>
+                        </div>
+
+                        <!-- Giai đoạn 2 -->
+                        <div class="glass-card rounded-3xl p-8 reveal relative">
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-400 text-navy-900 font-extrabold text-lg flex items-center justify-center shadow-lg shadow-indigo-400/30 mb-6 relative z-10">
+                                02
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Giai đoạn 2 • Thử nghiệm &amp; Tối ưu</span>
+                            <h3 class="text-xl font-bold text-white mt-2 mb-3">
+                                Triển khai thử nghiệm trên học sinh THPT
+                            </h3>
+                            <p class="text-sm text-slate-300/85 leading-relaxed">
+                                Chạy thử nghiệm thực tế trên nhóm học sinh THPT, thu thập phản hồi đa chiều về độ chính xác của gợi ý ngành nghề để tinh chỉnh thuật toán AI và tối ưu hóa hệ thống.
+                            </p>
+                        </div>
+
+                        <!-- Giai đoạn 3 -->
+                        <div class="glass-card rounded-3xl p-8 reveal relative">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-400 text-navy-900 font-extrabold text-lg flex items-center justify-center shadow-lg shadow-emerald-400/30 mb-6 relative z-10">
+                                03
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Giai đoạn 3 • Mở rộng &amp; Thương mại hóa</span>
+                            <h3 class="text-xl font-bold text-white mt-2 mb-3">
+                                Mạng lưới chuyên gia &amp; Mobile App
+                            </h3>
+                            <p class="text-sm text-slate-300/85 leading-relaxed">
+                                Mở rộng kết nối mạng lưới chuyên gia hướng nghiệp, phát triển ứng dụng di động (Mobile App) đa nền tảng và chính thức thương mại hóa hệ sinh thái dịch vụ.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CALL TO ACTION BANNER -->
+        <section class="py-20 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-5xl mx-auto glass-card rounded-3xl p-8 sm:p-14 text-center relative overflow-hidden reveal">
+                <div class="absolute inset-0 bg-gradient-to-r from-sky-500/10 via-transparent to-indigo-500/10 pointer-events-none"></div>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">
+                    Sẵn sàng <span class="hero-serif-italic font-normal text-sky-200">chọn đúng con đường</span> cho tương lai?
+                </h2>
+                <p class="text-slate-300/90 max-w-2xl mx-auto mb-8 text-base sm:text-lg">
+                    Đặt câu hỏi ngay cho Trợ lý EduConnect AI để nhận phân tích nhóm ngành phù hợp với sở thích, thế mạnh và mục tiêu của bạn.
+                </p>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="openAIModal()" class="btn-primary-glow px-8 py-4 rounded-xl font-bold text-base inline-flex items-center gap-2.5 cursor-pointer">
+                        <svg class="w-5 h-5 text-navy-900" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/>
+                        </svg>
+                        <span>Bắt đầu tư vấn cùng AI ngay</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="relative z-10 border-t border-white/10 bg-[#070e1b]/80 backdrop-blur-lg py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-3">
+                <svg class="w-5 h-5 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+                </svg>
+                <span class="font-bold text-white">EduConnect AI</span>
+                <span class="text-slate-400 text-sm">— Kết nối học thuật &amp; Định hướng nghề nghiệp thông minh</span>
+            </div>
+            <div class="text-xs text-slate-400">
+                © 2026 EduConnect AI. Nền tảng hỗ trợ hướng nghiệp cho học sinh, sinh viên Việt Nam.
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         MODAL TƯƠNG TÁC TRỢ LÝ AI TOÀN NĂNG 24/7 LIÊN KẾT GOOGLE SEARCH
+         ========================================================= -->
+    <div id="ai-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-2 sm:p-4">
+        <div onclick="closeAIModal()" class="absolute inset-0 bg-navy-950/85 backdrop-blur-md"></div>
+        
+        <div id="ai-modal-dialog" class="relative w-full max-w-3xl bg-[#0e1b33] border border-white/20 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[88vh] transition-all duration-300">
+            <!-- Modal Header -->
+            <div class="px-5 sm:px-6 py-4 bg-white/[0.04] border-b border-white/10 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white text-navy-900 flex items-center justify-center shadow shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-white text-sm sm:text-base flex flex-wrap items-center gap-2">
+                            <span>Trợ lý AI Toàn năng EduConnect</span>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 text-[10px] font-semibold">Google Search Trực tiếp</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">Giải đáp học thuật, hướng nghiệp, điểm chuẩn &amp; mọi chủ đề tri thức 24/7</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="clearAIChatHistory()" title="Xóa lịch sử trò chuyện" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300 hover:text-white cursor-pointer">
+                        Làm mới
+                    </button>
+                    <button type="button" onclick="toggleAIModalExpand()" title="Phóng to / Thu gọn" class="hidden sm:flex w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 items-center justify-center text-slate-300 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                        </svg>
+                    </button>
+                    <button type="button" onclick="closeAIModal()" aria-label="Đóng cửa sổ AI" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Messages Area -->
+            <div id="ai-chat-box" class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- Tin nhắn chào mừng mặc định -->
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-sky-400/20 border border-sky-300/30 flex items-center justify-center text-sky-300 shrink-0 mt-1 text-xs font-bold">
+                        AI
+                    </div>
+                    <div class="bg-white/[0.06] border border-white/10 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 leading-relaxed max-w-[88%] space-y-2">
+                        <p>Xin chào! Mình là <strong class="text-white">Trợ lý AI Toàn năng EduConnect</strong> được kết nối trực tiếp với <strong class="text-sky-300">Google Search</strong>.</p>
+                        <p>Mình có thể hỗ trợ bạn giải đáp chính xác <strong class="text-white">mọi câu hỏi</strong>: tư vấn chọn ngành &amp; trường đại học, tra cứu điểm chuẩn tuyển sinh mới nhất, giải thích kiến thức các môn học THPT/Đại học, phân tích xu hướng nghề nghiệp, khoa học – công nghệ hay lập kế hoạch học tập. Bạn muốn hỏi điều gì hôm nay?</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gợi ý câu hỏi nhanh đa chủ đề -->
+            <div class="px-5 sm:px-6 py-3 bg-white/[0.02] border-t border-white/10">
+                <div class="text-[11px] text-slate-400 mb-2 font-medium">Gợi ý tra cứu nhanh (liên kết Google Search):</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="sendQuickPrompt('Tra cứu điểm chuẩn và các trường đào tạo ngành Trí tuệ nhân tạo (AI) uy tín tại Việt Nam')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-sky-200 transition-colors cursor-pointer text-left">
+                        🎓 Điểm chuẩn &amp; trường đào tạo ngành AI
+                    </button>
+                    <button type="button" onclick="sendQuickPrompt('So sánh triển vọng nghề nghiệp giữa Tài chính - Ngân hàng và Phân tích Dữ liệu Kinh doanh')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-sky-200 transition-colors cursor-pointer text-left">
+                        📊 So sánh Tài chính &amp; Business Analyst
+                    </button>
+                    <button type="button" onclick="sendQuickPrompt('Giải thích dễ hiểu định lý Bayes trong xác suất thống kê và ứng dụng thực tế')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-sky-200 transition-colors cursor-pointer text-left">
+                        📐 Giải thích kiến thức học thuật (Định lý Bayes)
+                    </button>
+                    <button type="button" onclick="sendQuickPrompt('Lập lộ trình ôn thi THPT Quốc gia khối A01 đạt mục tiêu 26+ điểm')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-sky-200 transition-colors cursor-pointer text-left">
+                        🧭 Lộ trình ôn thi khối A01 26+ điểm
+                    </button>
+                </div>
+            </div>
+
+            <!-- Ô nhập câu hỏi -->
+            <form onsubmit="handleAIChatSubmit(event)" class="p-4 bg-[#0a1426] border-t border-white/10 flex items-center gap-3">
+                <input id="ai-input" type="text" placeholder="Hỏi bất cứ điều gì: chọn ngành, điểm chuẩn, giải bài tập, kiến thức khoa học..." class="flex-1 bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-300/60" required>
+                <button id="ai-send-btn" type="submit" class="btn-primary-glow px-5 py-3 rounded-xl font-semibold text-sm shrink-0 cursor-pointer flex items-center gap-1.5">
+                    <span>Gửi</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- NÚT NỔI GÓC DƯỚI PHẢI MỞ NHANH TRỢ LÝ AI -->
+    <button type="button" onclick="openAIModal()" aria-label="Mở Trợ lý AI Toàn năng" class="fixed bottom-6 right-6 z-40 btn-primary-glow px-4 py-3.5 rounded-2xl font-bold text-sm flex items-center gap-2.5 shadow-2xl cursor-pointer group">
+        <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
+        </span>
+        <svg class="w-4 h-4 text-navy-900 group-hover:rotate-12 transition-transform" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/>
+        </svg>
+        <span class="hidden sm:inline">Hỏi AI &amp; Google</span>
+    </button>
+
+    <!-- TOAST THÔNG BÁO HỢP TÁC B2B (Không dùng alert) -->
+    <div id="partner-toast" class="fixed bottom-6 right-6 z-50 hidden max-w-sm glass-card rounded-2xl p-4 border-sky-300/40 shadow-2xl">
+        <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-sky-400/20 text-sky-300 flex items-center justify-center shrink-0">✦</div>
+            <div class="text-xs text-slate-200 leading-relaxed">
+                <strong class="text-white block text-sm mb-0.5">Cổng Đối tác Tuyển sinh EduConnect AI</strong>
+                Đã ghi nhận yêu cầu kết nối! Bộ phận hợp tác giáo dục sẽ gửi hồ sơ truyền thông &amp; gói đặt banner tuyển sinh tới quý đơn vị.
+            </div>
+            <button onclick="document.getElementById('partner-toast').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT: 3D THREE.JS ENGINE + UI INTERACTIVITY
+         ========================================================= -->
+    <script>
+        /* -----------------------------------------------------------
+           1. DỮ LIỆU & TƯƠNG TÁC KHÁM PHÁ 5 NHÓM NGÀNH TRỌNG ĐIỂM
+           ----------------------------------------------------------- */
+        const SECTOR_DATA = {
+            tech: {
+                title: 'Nhóm ngành Công nghệ & Kỹ thuật số',
+                badge: 'Xu hướng dẫn đầu 2026–2030',
+                description: 'Tập trung vào phát triển phần mềm, Trí tuệ nhân tạo (AI), Khoa học dữ liệu, An toàn thông tin và Hệ thống nhúng — động lực cốt lõi của chuyển đổi số toàn cầu.',
+                majors: ['Trí tuệ nhân tạo (AI)', 'Khoa học Máy tính', 'Kỹ thuật Phần mềm', 'Khoa học Dữ liệu', 'An toàn Thông tin'],
+                skills: ['Tư duy thuật toán & Logic', 'Lập trình Python / C++ / JS', 'Toán rời rạc & Xác suất thống kê', 'Giải quyết vấn đề hệ thống'],
+                blocks: 'A00, A01, D01, D07, ĐGNL',
+                researchTitle: 'Nghiên cứu: Ứng dụng Mô hình Ngôn ngữ Lớn (LLM) trong cá nhân hóa lộ trình học tập bậc THPT tại Việt Nam',
+                researchMeta: 'Tạp chí Khoa học & Công nghệ Giáo dục • Cập nhật 2026'
+            },
+            econ: {
+                title: 'Nhóm ngành Kinh tế, Quản trị & Tài chính',
+                badge: 'Năng động & Hội nhập quốc tế',
+                description: 'Trang bị tư duy phân tích thị trường, quản trị doanh nghiệp, tài chính định lượng, thương mại điện tử và chiến lược kinh doanh bền vững trong nền kinh tế số.',
+                majors: ['Tài chính – Ngân hàng & Fintech', 'Kinh doanh Quốc tế', 'Phân tích Dữ liệu Kinh doanh (BA)', 'Digital Marketing', 'Quản trị Chuỗi cung ứng'],
+                skills: ['Phân tích số liệu & Tài chính', 'Giao tiếp & Đàm phán thương mại', 'Ngoại ngữ chuyên ngành', 'Tư duy chiến lược & Lãnh đạo'],
+                blocks: 'A00, A01, D01, D07, ĐGNL',
+                researchTitle: 'Nghiên cứu: Chuyển dịch cấu trúc nhân lực ngành Tài chính – Ngân hàng trước làn sóng Tự động hóa & Fintech',
+                researchMeta: 'Kỷ yếu Nghiên cứu Kinh tế Trẻ • Cập nhật 2026'
+            },
+            health: {
+                title: 'Nhóm ngành Y tế & Chăm sóc Sức khỏe',
+                badge: 'Chuyên môn sâu & Giá trị nhân văn',
+                description: 'Đào tạo đội ngũ bác sĩ, dược sĩ, chuyên gia y sinh và chăm sóc sức khỏe cộng đồng với chuẩn mực đạo đức nghề nghiệp cao và ứng dụng công nghệ y học hiện đại.',
+                majors: ['Y khoa (Bác sĩ Đa khoa)', 'Dược học', 'Kỹ thuật Y sinh', 'Răng – Hàm – Mặt', 'Điều dưỡng & Y tế Công cộng'],
+                skills: ['Nền tảng Sinh học & Hóa học vững', 'Sự tỉ mỉ, kỷ luật & chịu áp lực cao', 'Thấu cảm & Đạo đức y khoa', 'Nghiên cứu lâm sàng'],
+                blocks: 'B00, A00, D07, D08',
+                researchTitle: 'Nghiên cứu: Tích hợp Trí tuệ nhân tạo hỗ trợ chẩn đoán hình ảnh y khoa tại các bệnh viện tuyến đầu',
+                researchMeta: 'Tạp chí Y học Thực hành • Cập nhật 2026'
+            },
+            social: {
+                title: 'Nhóm ngành Khoa học Xã hội, Giáo dục & Luật',
+                badge: 'Kết nối con người & Kiến tạo cộng đồng',
+                description: 'Nghiên cứu hành vi con người, tâm lý học, truyền thông đa phương tiện, quan hệ quốc tế, giáo dục và hệ thống pháp luật nhằm thúc đẩy phát triển xã hội bền vững.',
+                majors: ['Tâm lý học', 'Truyền thông Đa phương tiện', 'Luật Kinh tế & Quốc tế', 'Quan hệ Quốc tế', 'Sư phạm & Quản lý Giáo dục'],
+                skills: ['Tư duy phản biện & Ngôn ngữ', 'Lắng nghe, thấu cảm & Tham vấn', 'Nghiên cứu xã hội học', 'Thuyết trình & Kết nối cộng đồng'],
+                blocks: 'C00, D01, D14, D15, ĐGNL',
+                researchTitle: 'Nghiên cứu: Sức khỏe tâm thần học đường và vai trò của tham vấn hướng nghiệp sớm cho học sinh THPT',
+                researchMeta: 'Tạp chí Tâm lý học & Giáo dục • Cập nhật 2026'
+            },
+            art: {
+                title: 'Nhóm ngành Nghệ thuật, Thiết kế & Sáng tạo',
+                badge: 'Thẩm mỹ thị giác & Công nghiệp sáng tạo',
+                description: 'Kết hợp tư duy thẩm mỹ, nghệ thuật thị giác với công nghệ số để kiến tạo trải nghiệm người dùng (UI/UX), kiến trúc không gian, đồ họa tương tác và sản phẩm văn hóa.',
+                majors: ['Thiết kế Đồ họa & Truyền thông số', 'Thiết kế Trải nghiệm Người dùng (UI/UX)', 'Kiến trúc & Nội thất', 'Nghệ thuật Số & Hoạt hình 3D', 'Quản trị Công nghiệp Sáng tạo'],
+                skills: ['Tư duy thẩm mỹ & Bố cục thị giác', 'Sử dụng công cụ thiết kế 2D/3D', 'Kể chuyện bằng hình ảnh (Visual Storytelling)', 'Sáng tạo không giới hạn'],
+                blocks: 'H00, H01, V00, V01, D01',
+                researchTitle: 'Nghiên cứu: Xu hướng thiết kế tương tác không gian 3D (Spatial Design) trong giáo dục và truyền thông số',
+                researchMeta: 'Diễn đàn Thiết kế & Sáng tạo Việt Nam • Cập nhật 2026'
+            }
+        };
+
+        function selectSector(sectorKey) {
+            const data = SECTOR_DATA[sectorKey] || SECTOR_DATA.tech;
+
+            // Cập nhật trạng thái nút Tab đang chọn
+            document.querySelectorAll('.sector-tab').forEach(btn => {
+                const isActive = btn.getAttribute('data-sector') === sectorKey;
+                btn.className = isActive
+                    ? 'sector-tab active px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-white text-navy-900 shadow'
+                    : 'sector-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-white/5 text-slate-300 hover:bg-white/10';
+            });
+
+            // Render nội dung chi tiết nhóm ngành
+            const container = document.getElementById('sector-content');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-400/15 border border-sky-300/25 text-sky-200 text-xs font-semibold">
+                        ✦ ${data.badge}
+                    </div>
+                    <h4 class="text-2xl font-bold text-white">${data.title}</h4>
+                    <p class="text-sm sm:text-base text-slate-300/90 leading-relaxed">${data.description}</p>
+
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-2.5">Chuyên ngành đào tạo tiêu biểu:</div>
+                        <div class="flex flex-wrap gap-2">
+                            ${data.majors.map(m => `<span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white">${m}</span>`).join('')}
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap items-center gap-3">
+                        <span class="text-xs text-slate-400">Tổ hợp xét tuyển phổ biến: <strong class="text-sky-200">${data.blocks}</strong></span>
+                        <button type="button" onclick="openAIModal(); sendQuickPrompt('Tư vấn chi tiết lộ trình học, trường đại học đào tạo tốt và cơ hội việc làm của ${data.title}');"
+                            class="px-4 py-2 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/30 text-xs font-semibold text-sky-200 transition-colors cursor-pointer">
+                            ✦ Hỏi AI về nhóm ngành này →
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Kỹ năng cốt lõi cần chuẩn bị</div>
+                        <ul class="space-y-2 text-xs sm:text-sm text-slate-200">
+                            ${data.skills.map(s => `<li class="flex items-center gap-2"><span class="text-emerald-300">✓</span><span>${s}</span></li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-gradient-to-br from-sky-500/15 to-indigo-500/10 border border-sky-300/20 space-y-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Bài nghiên cứu học thuật liên quan</div>
+                        <p class="text-sm font-semibold text-white leading-snug">${data.researchTitle}</p>
+                        <div class="text-xs text-slate-400 pt-1">${data.researchMeta}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* -----------------------------------------------------------
+           2. HỆ THỐNG TRẮC NGHIỆM ĐA CHIỀU & ĐỐI CHIẾU GOOGLE SEARCH
+           ----------------------------------------------------------- */
+        const RIASEC_ITEMS = [
+            { code: 'R', name: 'Realistic (Kỹ thuật & Thực hành)', question: 'Bạn thích làm việc với máy móc, thiết bị công nghệ, thí nghiệm thực tế hoặc tạo ra sản phẩm hữu hình?' },
+            { code: 'I', name: 'Investigative (Nghiên cứu & Phân tích)', question: 'Bạn yêu thích tìm tòi bản chất vấn đề, phân tích dữ liệu, suy luận logic và giải quyết bài toán phức tạp?' },
+            { code: 'A', name: 'Artistic (Nghệ thuật & Sáng tạo)', question: 'Bạn có gu thẩm mỹ, thích thiết kế, viết lách, âm nhạc, sáng tạo ý tưởng mới mẻ không rập khuôn?' },
+            { code: 'S', name: 'Social (Xã hội & Giúp đỡ)', question: 'Bạn thích giao tiếp, lắng nghe, giảng dạy, chăm sóc sức khỏe hoặc hỗ trợ giải quyết vấn đề cho người khác?' },
+            { code: 'E', name: 'Enterprising (Quản lý & Kinh doanh)', question: 'Bạn tự tin thuyết phục, thích dẫn dắt đội nhóm, khởi xướng dự án kinh doanh hoặc đàm phán thương mại?' },
+            { code: 'C', name: 'Conventional (Nghiệp vụ & Tổ chức)', question: 'Bạn cẩn trọng với số liệu, thích sự ngăn nắp, quy trình rõ ràng, lập kế hoạch tài chính hoặc quản trị hệ thống?' }
+        ];
+
+        const THPT_SUBJECTS = [
+            'Toán học', 'Ngữ văn', 'Tiếng Anh', 'Vật lý', 'Hóa học',
+            'Sinh học', 'Tin học', 'Lịch sử', 'Địa lý', 'GD Kinh tế & Pháp luật'
+        ];
+
+        const EXAM_BLOCKS = ['A00 (Toán-Lý-Hóa)', 'A01 (Toán-Lý-Anh)', 'D01 (Toán-Văn-Anh)', 'B00 (Toán-Hóa-Sinh)', 'C00 (Văn-Sử-Địa)', 'D07 (Toán-Hóa-Anh)', 'H00 / V00 (Năng khiếu)', 'Đánh giá năng lực (ĐGNL)'];
+
+        const ACADEMIC_LEVELS = [
+            'Xuất sắc (TB tổ hợp ≥ 8.8)',
+            'Giỏi (TB tổ hợp 8.0 – 8.7)',
+            'Khá (TB tổ hợp 6.8 – 7.9)',
+            'Trung bình khá (5.5 – 6.7)'
+        ];
+
+        const INTEREST_TAGS = [
+            'Lập trình & Trí tuệ nhân tạo', 'Kinh doanh & Khởi nghiệp', 'Tài chính & Đầu tư',
+            'Thiết kế Đồ họa / UI-UX', 'Y sinh & Chăm sóc sức khỏe', 'Tâm lý học & Giáo dục',
+            'Truyền thông & Sáng tạo nội dung', 'Nghiên cứu khoa học', 'Luật & Quan hệ quốc tế',
+            'Kiến trúc & Nghệ thuật', 'Marketing & Thương hiệu', 'Phân tích dữ liệu lớn'
+        ];
+
+        const WORK_VALUES = [
+            'Thu nhập cao & Thăng tiến nhanh', 'Ổn định & Bền vững lâu dài',
+            'Tự do sáng tạo & Linh hoạt', 'Cống hiến giá trị cho cộng đồng',
+            'Môi trường quốc tế & Công nghệ cao', 'Nghiên cứu học thuật chuyên sâu'
+        ];
+
+        const quizState = {
+            riasec: { R: 3, I: 4, A: 3, S: 3, E: 3, C: 3 },
+            subjects: ['Toán học', 'Tiếng Anh'],
+            examBlock: 'A01 (Toán-Lý-Anh)',
+            academicLevel: 'Giỏi (TB tổ hợp 8.0 – 8.7)',
+            interests: ['Lập trình & Trí tuệ nhân tạo', 'Phân tích dữ liệu lớn'],
+            workValues: ['Môi trường quốc tế & Công nghệ cao', 'Thu nhập cao & Thăng tiến nhanh'],
+            latestReportSummary: ''
+        };
+
+        function initQuizUI() {
+            // Render Bước 1: RIASEC
+            const rContainer = document.getElementById('riasec-questions-container');
+            rContainer.innerHTML = RIASEC_ITEMS.map(item => `
+                <div class="p-4 sm:p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="w-6 h-6 rounded-md bg-sky-400/20 text-sky-300 font-bold text-xs flex items-center justify-center">${item.code}</span>
+                            <span class="text-sm font-bold text-white">${item.name}</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300/85 leading-relaxed">${item.question}</p>
+                    </div>
+                    <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-white/5">
+                        ${[1, 2, 3, 4, 5].map(score => `
+                            <button type="button" onclick="setRiasecScore('${item.code}', ${score})" id="riasec-btn-${item.code}-${score}"
+                                class="flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${quizState.riasec[item.code] === score ? 'bg-white text-navy-900 shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
+                                ${score}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Render Bước 2: Môn học, Khối thi, Học lực
+            renderSubjectsGrid();
+            renderExamBlocks();
+            renderAcademicLevels();
+
+            // Render Bước 3: Sở thích & Giá trị nghề nghiệp
+            renderInterestsGrid();
+            renderWorkValuesGrid();
+        }
+
+        function setRiasecScore(code, score) {
+            quizState.riasec[code] = score;
+            for (let s = 1; s <= 5; s++) {
+                const btn = document.getElementById(`riasec-btn-${code}-${s}`);
+                if (btn) {
+                    btn.className = s === score
+                        ? 'flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer bg-white text-navy-900 shadow'
+                        : 'flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer bg-white/5 text-slate-300 hover:bg-white/10';
+                }
+            }
+        }
+
+        function renderSubjectsGrid() {
+            const el = document.getElementById('subjects-grid');
+            el.innerHTML = THPT_SUBJECTS.map(sub => {
+                const active = quizState.subjects.includes(sub);
+                return `
+                    <button type="button" onclick="toggleQuizArrayItem('subjects', '${sub}', 4, renderSubjectsGrid)"
+                        class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all cursor-pointer text-left flex items-center justify-between ${active ? 'bg-sky-400/20 border-sky-300 text-white font-semibold' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/10'}">
+                        <span>${sub}</span>
+                        <span>${active ? '✓' : '+'}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderExamBlocks() {
+            const el = document.getElementById('exam-blocks-grid');
+            el.innerHTML = EXAM_BLOCKS.map(blk => {
+                const active = quizState.examBlock === blk;
+                return `
+                    <button type="button" onclick="quizState.examBlock='${blk}'; renderExamBlocks();"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${active ? 'bg-white text-navy-900 border-white shadow' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}">
+                        ${blk}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderAcademicLevels() {
+            const el = document.getElementById('academic-level-grid');
+            el.innerHTML = ACADEMIC_LEVELS.map(lvl => {
+                const active = quizState.academicLevel === lvl;
+                return `
+                    <button type="button" onclick="quizState.academicLevel='${lvl}'; renderAcademicLevels();"
+                        class="px-3.5 py-2.5 rounded-xl text-xs font-medium border transition-all cursor-pointer text-left ${active ? 'bg-sky-400/20 border-sky-300 text-white font-semibold' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/10'}">
+                        ${lvl}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderInterestsGrid() {
+            const el = document.getElementById('interests-grid');
+            el.innerHTML = INTEREST_TAGS.map(tag => {
+                const active = quizState.interests.includes(tag);
+                return `
+                    <button type="button" onclick="toggleQuizArrayItem('interests', '${tag}', 5, renderInterestsGrid)"
+                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all cursor-pointer ${active ? 'bg-sky-400/20 border-sky-300 text-white font-semibold' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/10'}">
+                        ${active ? '✦ ' : ''}${tag}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderWorkValuesGrid() {
+            const el = document.getElementById('work-values-grid');
+            el.innerHTML = WORK_VALUES.map(val => {
+                const active = quizState.workValues.includes(val);
+                return `
+                    <button type="button" onclick="toggleQuizArrayItem('workValues', '${val}', 3, renderWorkValuesGrid)"
+                        class="px-3 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${active ? 'bg-indigo-400/25 border-indigo-300 text-white font-semibold' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/10'}">
+                        ${active ? '✓ ' : ''}${val}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleQuizArrayItem(field, value, maxItems, renderFn) {
+            const arr = quizState[field];
+            const idx = arr.indexOf(value);
+            if (idx > -1) {
+                arr.splice(idx, 1);
+            } else {
+                if (arr.length >= maxItems) arr.shift();
+                arr.push(value);
+            }
+            renderFn();
+        }
+
+        function goToQuizStep(step) {
+            document.getElementById('quiz-result-panel').classList.add('hidden');
+            document.getElementById('quiz-stepper').classList.remove('hidden');
+
+            [1, 2, 3].forEach(s => {
+                const stepEl = document.getElementById(`quiz-step-${s}`);
+                const labelEl = document.getElementById(`step-label-${s}`);
+                if (s === step) {
+                    stepEl.classList.remove('hidden');
+                    labelEl.className = 'text-sky-300 flex items-center gap-2 cursor-pointer font-bold';
+                    labelEl.querySelector('span').className = 'w-6 h-6 rounded-full bg-sky-400 text-navy-900 font-bold flex items-center justify-center text-xs';
+                } else {
+                    stepEl.classList.add('hidden');
+                    labelEl.className = 'text-slate-400 flex items-center gap-2 cursor-pointer';
+                    labelEl.querySelector('span').className = 'w-6 h-6 rounded-full bg-white/10 text-slate-300 font-bold flex items-center justify-center text-xs';
+                }
+            });
+
+            document.getElementById('quiz-progress-bar').style.width = `${(step / 3) * 100}%`;
+        }
+
+        function resetCareerQuiz() {
+            goToQuizStep(1);
+        }
+
+        function computeSectorCompatibility() {
+            const r = quizState.riasec;
+            const subs = quizState.subjects.join(' ');
+            const ints = quizState.interests.join(' ');
+
+            let scores = {
+                tech: (r.I * 11 + r.R * 9) + (subs.includes('Toán') || subs.includes('Tin') || subs.includes('Lý') ? 16 : 0) + (ints.includes('Trí tuệ nhân tạo') || ints.includes('dữ liệu') ? 14 : 0),
+                econ: (r.E * 11 + r.C * 9) + (subs.includes('Toán') || subs.includes('Anh') || subs.includes('Kinh tế') ? 15 : 0) + (ints.includes('Kinh doanh') || ints.includes('Tài chính') || ints.includes('Marketing') ? 15 : 0),
+                health: (r.I * 10 + r.S * 10) + (subs.includes('Sinh') || subs.includes('Hóa') ? 22 : 0) + (ints.includes('Y sinh') ? 15 : 0),
+                social: (r.S * 12 + r.E * 7) + (subs.includes('Văn') || subs.includes('Sử') || subs.includes('Địa') || subs.includes('Anh') ? 16 : 0) + (ints.includes('Tâm lý') || ints.includes('Truyền thông') || ints.includes('Luật') ? 15 : 0),
+                art: (r.A * 14 + r.I * 5) + (subs.includes('Văn') || subs.includes('Tin') ? 10 : 0) + (ints.includes('Thiết kế') || ints.includes('Kiến trúc') || ints.includes('Sáng tạo') ? 20 : 0)
+            };
+
+            const maxRaw = Math.max(...Object.values(scores), 100);
+            const normalized = [
+                { key: 'tech', name: 'Công nghệ & Kỹ thuật số', pct: Math.min(98, Math.max(45, Math.round((scores.tech / maxRaw) * 95))) },
+                { key: 'econ', name: 'Kinh tế, Quản trị & Tài chính', pct: Math.min(98, Math.max(45, Math.round((scores.econ / maxRaw) * 95))) },
+                { key: 'health', name: 'Y tế & Chăm sóc sức khỏe', pct: Math.min(98, Math.max(42, Math.round((scores.health / maxRaw) * 95))) },
+                { key: 'social', name: 'Khoa học Xã hội, Giáo dục & Luật', pct: Math.min(98, Math.max(45, Math.round((scores.social / maxRaw) * 95))) },
+                { key: 'art', name: 'Nghệ thuật, Thiết kế & Sáng tạo', pct: Math.min(98, Math.max(42, Math.round((scores.art / maxRaw) * 95))) }
+            ].sort((a, b) => b.pct - a.pct);
+
+            return normalized;
+        }
+
+        async function submitCareerQuiz() {
+            const msgEl = document.getElementById('quiz-validation-msg');
+            if (quizState.subjects.length === 0 || quizState.interests.length === 0) {
+                msgEl.textContent = 'Vui lòng chọn ít nhất 1 môn học thế mạnh (Bước 2) và 1 sở thích cá nhân (Bước 3) để hệ thống đối chiếu chính xác.';
+                msgEl.classList.remove('hidden');
+                return;
+            }
+            msgEl.classList.add('hidden');
+
+            // Ẩn các bước nhập và hiện panel kết quả
+            [1, 2, 3].forEach(s => document.getElementById(`quiz-step-${s}`).classList.add('hidden'));
+            document.getElementById('quiz-stepper').classList.add('hidden');
+            document.getElementById('quiz-result-panel').classList.remove('hidden');
+
+            // 1. Render biểu đồ RIASEC
+            const sortedRiasec = Object.entries(quizState.riasec).sort((a, b) => b[1] - a[1]);
+            const topCode = sortedRiasec.slice(0, 3).map(x => x[0]).join('-');
+            document.getElementById('top-riasec-badge').textContent = `Mã Holland: ${topCode}`;
+
+            const riasecLabels = {
+                R: 'R - Kỹ thuật', I: 'I - Nghiên cứu', A: 'A - Nghệ thuật',
+                S: 'S - Xã hội', E: 'E - Quản lý', C: 'C - Nghiệp vụ'
+            };
+            document.getElementById('riasec-bars-container').innerHTML = sortedRiasec.map(([code, val]) => `
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="font-semibold text-slate-200">${riasecLabels[code]}</span>
+                        <span class="text-sky-300 font-bold">${val}/5 điểm</span>
+                    </div>
+                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-sky-400 to-indigo-400 rounded-full" style="width: ${(val / 5) * 100}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            // 2. Render độ phù hợp 5 nhóm ngành
+            const sectorMatches = computeSectorCompatibility();
+            document.getElementById('sector-match-container').innerHTML = sectorMatches.map((sec, idx) => `
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="font-semibold ${idx === 0 ? 'text-white' : 'text-slate-300'}">${idx === 0 ? '★ ' : ''}${sec.name}</span>
+                        <span class="${idx === 0 ? 'text-emerald-300' : 'text-sky-300'} font-bold">${sec.pct}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                        <div class="h-full ${idx === 0 ? 'bg-gradient-to-r from-emerald-400 to-sky-400' : 'bg-sky-400/70'} rounded-full" style="width: ${sec.pct}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            // 3. Gọi Gemini API + Google Search Grounding để đối chiếu dữ liệu tuyển sinh & nghề nghiệp thực tế
+            const region = document.getElementById('target-region-select').value;
+            const statusEl = document.getElementById('quiz-google-status');
+            const reportEl = document.getElementById('quiz-ai-report-body');
+            const sourcesBox = document.getElementById('quiz-google-sources');
+            const sourcesList = document.getElementById('quiz-sources-list');
+
+            statusEl.textContent = 'Đang tra cứu Google Search...';
+            sourcesBox.classList.add('hidden');
+            reportEl.innerHTML = `
+                <div class="flex items-center gap-3 text-sky-200 py-4">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-300 typing-dot"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-300 typing-dot"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-300 typing-dot"></span>
+                    <span class="text-sm">Hệ thống đang đối chiếu điểm chuẩn đại học, tổ hợp xét tuyển và thị trường lao động trên Google...</span>
+                </div>
+            `;
+
+            const prompt = `Hãy đóng vai Chuyên gia Tư vấn Hướng nghiệp Học thuật của EduConnect AI. Dựa trên hồ sơ trắc nghiệm của học sinh sau đây, hãy tra cứu Google Search để đưa ra báo cáo đối chiếu thực tế, súc tích, chuẩn xác tại Việt Nam:
+- Mã tính cách Holland RIASEC: ${topCode} (Chi tiết điểm/5: R=${quizState.riasec.R}, I=${quizState.riasec.I}, A=${quizState.riasec.A}, S=${quizState.riasec.S}, E=${quizState.riasec.E}, C=${quizState.riasec.C})
+- Môn học thế mạnh: ${quizState.subjects.join(', ')}
+- Khối thi dự kiến: ${quizState.examBlock} | Học lực: ${quizState.academicLevel}
+- Sở thích nổi bật: ${quizState.interests.join(', ')}
+- Giá trị nghề nghiệp ưu tiên: ${quizState.workValues.join(', ')}
+- Khu vực mục tiêu: ${region}
+- Top 2 nhóm ngành tương thích nhất: ${sectorMatches[0].name} (${sectorMatches[0].pct}%), ${sectorMatches[1].name} (${sectorMatches[1].pct}%).
+
+Hãy trình bày báo cáo gồm 4 mục rõ ràng (dùng tiêu đề in đậm và gạch đầu dòng):
+1. **Top 3 chuyên ngành đào tạo phù hợp nhất** (giải thích lý do khớp với tính cách & môn học).
+2. **Đối chiếu trường Đại học uy tín & Điểm chuẩn tham khảo mới nhất** tại khu vực ${region} (nêu rõ mã ngành/tổ hợp xét tuyển và khoảng điểm chuẩn tham khảo năm gần nhất).
+3. **Triển vọng thị trường lao động & Mức lương khởi điểm** tại Việt Nam giai đoạn 2026–2030.
+4. **Kế hoạch hành động 3 bước ngay từ bây giờ** cho học sinh.`;
+
+            quizState.latestReportSummary = `Hồ sơ trắc nghiệm của em: Mã Holland ${topCode}, môn thế mạnh (${quizState.subjects.join(', ')}), khối ${quizState.examBlock}, học lực ${quizState.academicLevel}, sở thích (${quizState.interests.join(', ')}), khu vực ${region}. Ngành phù hợp nhất: ${sectorMatches[0].name} (${sectorMatches[0].pct}%).`;
+
+            try {
+                const { text, sources } = await callGeminiWithGoogleSearch(
+                    [{ role: 'user', parts: [{ text: prompt }] }],
+                    "Bạn là Chuyên gia Hướng nghiệp & Tuyển sinh Đại học tại Việt Nam của hệ thống EduConnect AI. Luôn sử dụng Google Search để đối chiếu thông tin tuyển sinh, điểm chuẩn, tên trường đại học và dữ liệu thị trường lao động chính xác, khách quan, trình bày khoa học bằng tiếng Việt."
+                );
+
+                statusEl.textContent = '✓ Đã đối chiếu Google Search';
+                reportEl.innerHTML = formatRichText(text);
+
+                if (sources && sources.length > 0) {
+                    sourcesList.innerHTML = sources.slice(0, 6).map(src => `
+                        <a href="${src.uri}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-sky-200 transition-colors max-w-xs truncate">
+                            <span>🔗</span>
+                            <span class="truncate">${escapeHtml(src.title)}</span>
+                        </a>
+                    `).join('');
+                    sourcesBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                statusEl.textContent = '✓ Phân tích chuyên sâu';
+                reportEl.innerHTML = formatRichText(buildOfflineFallbackReport(topCode, sectorMatches, region));
+            }
+        }
+
+        function buildOfflineFallbackReport(topCode, sectorMatches, region) {
+            return `**1. Top 3 chuyên ngành đào tạo phù hợp nhất (${topCode})**\n- **Nhóm ưu tiên 1 (${sectorMatches[0].name}):** Rất tương thích với tổ hợp môn **${quizState.subjects.join(', ')}** và xu hướng tư duy của bạn.\n- **Nhóm ưu tiên 2 (${sectorMatches[1].name}):** Mở rộng cơ hội nghề nghiệp liên ngành, kết hợp tốt với nhóm sở thích **${quizState.interests.slice(0, 2).join(', ')}**.\n\n**2. Gợi ý trường Đại học uy tín tại ${region}**\n- Các trường Đại học công lập trọng điểm đào tạo khối ngành **${sectorMatches[0].name}** xét tuyển tổ hợp **${quizState.examBlock}** với ngưỡng điểm chuẩn dao động từ **23.5 – 27.5 điểm** tùy chuyên ngành và phương thức xét tuyển (THPT, ĐGNL, học bạ).\n\n**3. Triển vọng thị trường lao động**\n- Nhu cầu nhân lực chất lượng cao ở nhóm ngành này tăng trưởng ổn định, mức thu nhập khởi điểm cho sinh viên mới tốt nghiệp đạt từ **10 – 18 triệu VNĐ/tháng** và tăng nhanh theo năng lực ngoại ngữ, công nghệ.\n\n**4. Lộ trình hành động đề xuất**\n- Tập trung tối ưu điểm số 3 môn thuộc tổ hợp **${quizState.examBlock}**.\n- Tham gia các khóa học nhập môn hoặc dự án thực tế liên quan đến **${quizState.interests[0] || 'chuyên ngành mục tiêu'}**.\n- Mở cửa sổ **Trợ lý AI** bên dưới để hỏi chi tiết điểm chuẩn từng trường cụ thể!`;
+        }
+
+        function discussQuizInChat() {
+            openAIModal();
+            const msg = `Đây là kết quả trắc nghiệm định hướng của em: ${quizState.latestReportSummary} Hãy tư vấn chi tiết cho em danh sách các trường đại học phù hợp nhất, điểm chuẩn tham khảo và cách chuẩn bị hồ sơ/ôn thi ngay từ bây giờ!`;
+            sendQuickPrompt(msg);
+        }
+
+        /* -----------------------------------------------------------
+           3. GEMINI API + GOOGLE SEARCH GROUNDING & OMNI-CHATBOX
+           ----------------------------------------------------------- */
+        const GEMINI_SYSTEM_INSTRUCTION = `Bạn là Trợ lý AI Toàn năng & Chuyên gia Hướng nghiệp Học thuật của nền tảng EduConnect AI (Kết nối học thuật).
+Nhiệm vụ của bạn:
+1. Giải đáp chính xác, toàn diện và học thuật MỌI câu hỏi của người dùng — từ tư vấn chọn ngành nghề (5 nhóm ngành: Công nghệ, Kinh tế, Y tế, Xã hội, Nghệ thuật), tra cứu điểm chuẩn đại học tại Việt Nam, phương pháp ôn thi THPT, giải thích kiến thức các môn học (Toán, Lý, Hóa, Sinh, Văn, Sử, Địa, Anh, Tin...), cho đến các chủ đề khoa học, công nghệ, đời sống và lập kế hoạch cá nhân.
+2. Luôn sử dụng công cụ Google Search để kiểm chứng dữ liệu thực tế mới nhất (điểm chuẩn tuyển sinh, học phí, xu hướng thị trường lao động, sự kiện khoa học – giáo dục).
+3. Trình bày câu trả lời bằng tiếng Việt chuẩn mực, dễ hiểu, có cấu trúc rõ ràng (dùng **in đậm** cho ý chính, gạch đầu dòng khoa học) và truyền cảm hứng tích cực cho học sinh, sinh viên.`;
+
+        let aiConversationHistory = [];
+        let isAIRequestPending = false;
+
+        async function callGeminiWithGoogleSearch(contentsHistory, customSystemInstruction = GEMINI_SYSTEM_INSTRUCTION) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: contentsHistory,
+                tools: [{ google_search: {} }],
+                systemInstruction: {
+                    parts: [{ text: customSystemInstruction }]
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            let lastError = null;
+
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    const parts = candidate?.content?.parts || [];
+                    const text = parts.map(p => p.text || '').join('\n').trim();
+
+                    if (!text) {
+                        throw new Error('Empty response text');
+                    }
+
+                    // Trích xuất nguồn trích dẫn từ Google Search Grounding
+                    let sources = [];
+                    const groundingMetadata = candidate?.groundingMetadata;
+                    if (groundingMetadata?.groundingChunks) {
+                        sources = groundingMetadata.groundingChunks
+                            .map(chunk => ({
+                                uri: chunk.web?.uri,
+                                title: chunk.web?.title
+                            }))
+                            .filter(s => s.uri && s.title);
+                    } else if (groundingMetadata?.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attr => ({
+                                uri: attr.web?.uri,
+                                title: attr.web?.title
+                            }))
+                            .filter(s => s.uri && s.title);
+                    }
+
+                    // Khử trùng lặp URL
+                    const uniqueSources = [];
+                    const seenUris = new Set();
+                    for (const s of sources) {
+                        if (!seenUris.has(s.uri)) {
+                            seenUris.add(s.uri);
+                            uniqueSources.push(s);
+                        }
+                    }
+
+                    return { text, sources: uniqueSources };
+                } catch (err) {
+                    lastError = err;
+                    if (attempt < delays.length) {
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                    }
+                }
+            }
+            throw lastError || new Error('Gemini API request failed');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatRichText(rawText) {
+            const safe = escapeHtml(rawText);
+            const lines = safe.split('\n');
+            let html = '';
+            let inList = false;
+
+            for (let line of lines) {
+                const trimmed = line.trim();
+                // Định dạng **in đậm** và *in nghiêng*
+                let formatted = trimmed
+                    .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em class="text-sky-200">$1</em>');
+
+                if (formatted.startsWith('- ') || formatted.startsWith('• ') || formatted.startsWith('* ')) {
+                    if (!inList) {
+                        html += '<ul class="list-disc pl-5 space-y-1.5 text-slate-200">';
+                        inList = true;
+                    }
+                    html += `<li>${formatted.slice(2)}</li>`;
+                } else {
+                    if (inList) {
+                        html += '</ul>';
+                        inList = false;
+                    }
+                    if (formatted === '') {
+                        html += '<div class="h-1.5"></div>';
+                    } else if (formatted.startsWith('### ')) {
+                        html += `<h5 class="text-base font-bold text-sky-200 pt-2">${formatted.slice(4)}</h5>`;
+                    } else if (formatted.startsWith('## ')) {
+                        html += `<h4 class="text-lg font-bold text-white pt-2">${formatted.slice(3)}</h4>`;
+                    } else {
+                        html += `<p>${formatted}</p>`;
+                    }
+                }
+            }
+            if (inList) html += '</ul>';
+            return html;
+        }
+
+        function toggleDrawer() {
+            const drawer = document.getElementById('nav-drawer');
+            drawer.classList.toggle('hidden');
+        }
+
+        function openAIModal() {
+            document.getElementById('ai-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('ai-input').focus(), 100);
+        }
+
+        function closeAIModal() {
+            document.getElementById('ai-modal').classList.add('hidden');
+        }
+
+        function toggleAIModalExpand() {
+            const dialog = document.getElementById('ai-modal-dialog');
+            dialog.classList.toggle('max-w-3xl');
+            dialog.classList.toggle('max-w-6xl');
+            dialog.classList.toggle('h-[88vh]');
+            dialog.classList.toggle('h-[94vh]');
+        }
+
+        function clearAIChatHistory() {
+            aiConversationHistory = [];
+            const chatBox = document.getElementById('ai-chat-box');
+            chatBox.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-sky-400/20 border border-sky-300/30 flex items-center justify-center text-sky-300 shrink-0 mt-1 text-xs font-bold">
+                        AI
+                    </div>
+                    <div class="bg-white/[0.06] border border-white/10 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 leading-relaxed max-w-[88%]">
+                        Đã làm mới cuộc trò chuyện! Bạn có thể đặt bất kỳ câu hỏi nào về hướng nghiệp, tuyển sinh đại học, kiến thức môn học hoặc mọi chủ đề bạn quan tâm.
+                    </div>
+                </div>
+            `;
+        }
+
+        function openPartnerToast() {
+            const toast = document.getElementById('partner-toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 6000);
+        }
+
+        function generateLocalFallbackReply(question) {
+            const q = question.toLowerCase();
+            if (q.includes('công nghệ') || q.includes('sáng tạo') || q.includes('it') || q.includes('lập trình') || q.includes('ai')) {
+                return "Với định hướng **Công nghệ & Trí tuệ nhân tạo**, các chuyên ngành nổi bật tại Việt Nam gồm: **Khoa học Máy tính, Trí tuệ nhân tạo (AI), Kỹ thuật Phần mềm, Khoa học Dữ liệu và Thiết kế UI/UX**.\n- **Các trường đào tạo uy tín:** ĐH Bách khoa Hà Nội, ĐH Công nghệ (ĐHQGHN), ĐH Bách khoa TP.HCM, ĐH Công nghệ Thông tin (ĐHQG-HCM), ĐH FPT.\n- **Tổ hợp xét tuyển phổ biến:** A00, A01, D01, D07 và xét điểm Đánh giá năng lực.";
+            }
+            if (q.includes('kinh tế') || q.includes('kinh doanh') || q.includes('tài chính') || q.includes('marketing')) {
+                return "Nhóm ngành **Kinh tế – Quản trị – Tài chính** đang dịch chuyển mạnh sang phân tích dữ liệu và kinh doanh số:\n- **Chuyên ngành tiêu biểu:** Tài chính – Ngân hàng, Fintech, Kinh doanh quốc tế, Digital Marketing, Phân tích Kinh doanh (Business Analytics).\n- **Các trường đào tạo hàng đầu:** ĐH Ngoại thương, ĐH Kinh tế Quốc dân, ĐH Kinh tế TP.HCM (UEH), ĐH Kinh tế – Luật (ĐHQG-HCM).";
+            }
+            if (q.includes('y tế') || q.includes('xã hội') || q.includes('bác sĩ') || q.includes('tâm lý')) {
+                return "So sánh nhanh giữa nhóm ngành **Y tế** và **Khoa học Xã hội**:\n- **Nhóm Y tế (Y khoa, Dược học, Điều dưỡng, Kỹ thuật Y sinh):** Yêu cầu nền tảng vững về Sinh – Hóa (khối B00), tính kỷ luật cao và thời gian đào tạo chuyên sâu.\n- **Nhóm Xã hội (Tâm lý học, Giáo dục, Truyền thông, Luật):** Phù hợp với người có tư duy ngôn ngữ, khả năng thấu cảm và tương tác cộng đồng tốt.";
+            }
+            return "Cảm ơn câu hỏi của bạn! Hệ thống **EduConnect AI** đã ghi nhận nội dung bạn quan tâm. Để nhận phân tích cá nhân hóa theo tổ hợp môn và tính cách của riêng bạn, hãy trải nghiệm thêm **Bài trắc nghiệm định hướng 3 bước** ngay trên trang hoặc đặt câu hỏi chi tiết hơn về môn học/ngành nghề bạn đang tìm hiểu!";
+        }
+
+        function appendChatMessage(text, isUser = false, sources = []) {
+            const chatBox = document.getElementById('ai-chat-box');
+            const wrapper = document.createElement('div');
+            wrapper.className = isUser ? 'flex justify-end' : 'flex items-start gap-3';
+
+            if (isUser) {
+                wrapper.innerHTML = `
+                    <div class="bg-white text-navy-900 font-medium rounded-2xl rounded-tr-none px-4 py-3 text-sm max-w-[85%] shadow leading-relaxed">
+                        ${escapeHtml(text)}
+                    </div>
+                `;
+            } else {
+                const sourcesHtml = (sources && sources.length > 0)
+                    ? `
+                        <div class="mt-3 pt-3 border-t border-white/10">
+                            <div class="text-[11px] font-semibold text-sky-300 mb-1.5">Nguồn tra cứu Google Search:</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${sources.slice(0, 5).map(s => `
+                                    <a href="${s.uri}" target="_blank" rel="noopener noreferrer"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] text-sky-200 max-w-[230px] truncate transition-colors">
+                                        <span>🔗</span>
+                                        <span class="truncate">${escapeHtml(s.title)}</span>
+                                    </a>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `
+                    : '';
+
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-lg bg-sky-400/20 border border-sky-300/30 flex items-center justify-center text-sky-300 shrink-0 mt-1 text-xs font-bold">
+                        AI
+                    </div>
+                    <div class="bg-white/[0.06] border border-white/10 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 leading-relaxed max-w-[88%] space-y-2">
+                        ${formatRichText(text)}
+                        ${sourcesHtml}
+                    </div>
+                `;
+            }
+
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function sendQuickPrompt(promptText) {
+            if (isAIRequestPending) return;
+            appendChatMessage(promptText, true);
+            requestGeminiChatReply(promptText);
+        }
+
+        function handleAIChatSubmit(e) {
+            e.preventDefault();
+            if (isAIRequestPending) return;
+            const input = document.getElementById('ai-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            appendChatMessage(text, true);
+            requestGeminiChatReply(text);
+        }
+
+        async function requestGeminiChatReply(userText) {
+            isAIRequestPending = true;
+            const sendBtn = document.getElementById('ai-send-btn');
+            if (sendBtn) sendBtn.disabled = true;
+
+            const chatBox = document.getElementById('ai-chat-box');
+            const typingId = 'typing-' + Date.now();
+            const typingEl = document.createElement('div');
+            typingEl.id = typingId;
+            typingEl.className = 'flex items-start gap-3';
+            typingEl.innerHTML = `
+                <div class="w-8 h-8 rounded-lg bg-sky-400/20 border border-sky-300/30 flex items-center justify-center text-sky-300 shrink-0 mt-1 text-xs font-bold">AI</div>
+                <div class="bg-white/[0.06] border border-white/10 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-2 text-xs text-sky-200">
+                    <span class="w-2 h-2 rounded-full bg-sky-300 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-sky-300 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-sky-300 typing-dot"></span>
+                    <span class="ml-1">Đang tra cứu Google Search &amp; tổng hợp câu trả lời...</span>
+                </div>
+            `;
+            chatBox.appendChild(typingEl);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Đính kèm ngữ cảnh hồ sơ trắc nghiệm nếu người dùng vừa làm bài
+            const enrichedUserPrompt = (aiConversationHistory.length === 0 && quizState.latestReportSummary && !userText.includes(quizState.latestReportSummary))
+                ? `[Ngữ cảnh hồ sơ người dùng vừa khảo sát: ${quizState.latestReportSummary}]\n\nCâu hỏi của người dùng: ${userText}`
+                : userText;
+
+            aiConversationHistory.push({ role: 'user', parts: [{ text: enrichedUserPrompt }] });
+
+            try {
+                const { text, sources } = await callGeminiWithGoogleSearch(aiConversationHistory);
+                const el = document.getElementById(typingId);
+                if (el) el.remove();
+
+                aiConversationHistory.push({ role: 'model', parts: [{ text }] });
+                appendChatMessage(text, false, sources);
+            } catch (err) {
+                const el = document.getElementById(typingId);
+                if (el) el.remove();
+
+                const fallbackText = generateLocalFallbackReply(userText);
+                aiConversationHistory.push({ role: 'model', parts: [{ text: fallbackText }] });
+                appendChatMessage(fallbackText, false, []);
+            } finally {
+                isAIRequestPending = false;
+                if (sendBtn) sendBtn.disabled = false;
+            }
+        }
+
+        /* -----------------------------------------------------------
+           4. THREE.JS 3D SCENE:
+              - Dải sóng lụa 3D chuyển động mềm mại (Silk Ribbon Wave)
+              - Quả cầu kết nối tri thức 3D (Orbital Particle Sphere)
+              - Chim hạc giấy 3D (Low-poly Origami Cranes) bay quanh quỹ đạo
+              - Bầu trời bụi sao lấp lánh
+           ----------------------------------------------------------- */
+        function initThreeScene() {
+            const canvas = document.getElementById('webgl-canvas');
+            const renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                antialias: true,
+                alpha: true,
+                powerPreference: 'high-performance'
+            });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0b1528, 0.022);
+
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0, 18);
+
+            // Ánh sáng tinh tế cho dải lụa và chim hạc
+            const ambientLight = new THREE.AmbientLight(0x8ab4f8, 0.65);
+            scene.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xe0f2fe, 1.4);
+            dirLight1.position.set(6, 10, 8);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.7);
+            dirLight2.position.set(-8, -5, 5);
+            scene.add(dirLight2);
+
+            /* ---------------------------------------------------------
+               A. DẢI SÓNG LỤA 3D CHUYỂN ĐỘNG MỀM MẠI (SILK WAVE RIBBON)
+               Giống làn sóng khói lụa mờ ảo uốn lượn phía trên & sau Hero
+               --------------------------------------------------------- */
+            const waveGeo = new THREE.PlaneGeometry(34, 9.5, 140, 40);
+            const waveMat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uColor1: { value: new THREE.Color(0x93c5fd) },
+                    uColor2: { value: new THREE.Color(0xe2e8f0) }
+                },
+                vertexShader: `
+                    uniform float uTime;
+                    varying vec2 vUv;
+                    varying float vElevation;
+                    varying vec3 vNormalView;
+
+                    void main() {
+                        vUv = uv;
+                        vec3 pos = position;
+
+                        // Sóng lụa uốn lượn đa tầng mềm mại
+                        float wave1 = sin(pos.x * 0.28 + uTime * 0.65) * 1.45;
+                        float wave2 = cos(pos.x * 0.16 - uTime * 0.42 + pos.y * 0.4) * 1.1;
+                        float ripple = sin(pos.x * 0.6 + pos.y * 0.8 + uTime * 0.9) * 0.28;
+
+                        pos.y += wave1 + wave2 * 0.5;
+                        pos.z += cos(pos.x * 0.25 + uTime * 0.5) * 1.8 + ripple;
+                        // Xoắn nhẹ dải lụa theo trục X
+                        float twist = sin(pos.x * 0.18 + uTime * 0.35) * 0.45;
+                        float newY = pos.y * cos(twist) - pos.z * sin(twist);
+                        float newZ = pos.y * sin(twist) + pos.z * cos(twist);
+                        pos.y = newY;
+                        pos.z = newZ;
+
+                        vElevation = wave1 + ripple;
+                        vNormalView = normalize(normalMatrix * normal);
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 uColor1;
+                    uniform vec3 uColor2;
+                    varying vec2 vUv;
+                    varying float vElevation;
+                    varying vec3 vNormalView;
+
+                    void main() {
+                        // Làm mờ mềm mại ở 4 viền của dải lụa
+                        float edgeX = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+                        float edgeY = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+                        
+                        // Hiệu ứng nếp gấp lụa ánh sáng
+                        float silkFold = 0.5 + 0.5 * sin(vUv.y * 12.0 + vElevation * 1.8);
+                        vec3 color = mix(uColor1, uColor2, silkFold * 0.75);
+                        
+                        float alpha = edgeX * edgeY * (0.14 + silkFold * 0.14);
+                        gl_FragColor = vec4(color, alpha);
+                    }
+                `
+            });
+
+            const silkWaveMesh = new THREE.Mesh(waveGeo, waveMat);
+            silkWaveMesh.position.set(0.5, 3.2, -4.5);
+            silkWaveMesh.rotation.z = -0.14;
+            scene.add(silkWaveMesh);
+
+            // Lớp sóng phụ tạo chiều sâu mờ sương
+            const silkWaveMesh2 = silkWaveMesh.clone();
+            silkWaveMesh2.position.set(-1.5, 2.2, -6.5);
+            silkWaveMesh2.rotation.z = -0.06;
+            silkWaveMesh2.scale.set(1.15, 1.25, 1);
+            scene.add(silkWaveMesh2);
+
+            /* ---------------------------------------------------------
+               B. QUẢ CẦU KẾT NỐI TRI THỨC 3D & CHIM HẠC GIẤY (BÊN PHẢI)
+               --------------------------------------------------------- */
+            const globeGroup = new THREE.Group();
+            // Định vị nâng khối cầu lên ngang tầm dòng "Chọn đúng con đường" và đẩy xa thêm sang bên phải
+            function updateGlobePlacement() {
+                const aspect = window.innerWidth / window.innerHeight;
+                if (window.innerWidth < 768) {
+                    // Mobile: đặt ngang tầm trung bên phải, gọn gàng không che chữ
+                    globeGroup.position.set(2.3, -1.8, -2.5);
+                    globeGroup.scale.set(0.58, 0.58, 0.58);
+                } else if (window.innerWidth < 1024) {
+                    // Tablet: nâng ngang tầm dòng tiêu đề và dịch xa sang phải
+                    globeGroup.position.set(4.5, -0.4, -1.5);
+                    globeGroup.scale.set(0.75, 0.75, 0.75);
+                } else {
+                    // Desktop: nâng lên ngang hàng với dòng "Chọn đúng con đường" (y = 0.25) và đẩy xa sang phải
+                    const rightOffset = Math.min(Math.max(aspect * 4.35, 6.4), 8.5);
+                    globeGroup.position.set(rightOffset, 0.25, 0.2);
+                    globeGroup.scale.set(0.95, 0.95, 0.95);
+                }
+            }
+            updateGlobePlacement();
+            scene.add(globeGroup);
+
+            // 1. Lưới dây kết nối hình cầu (Wireframe Network Sphere)
+            const sphereRadius = 2.55;
+            const icoGeo = new THREE.IcosahedronGeometry(sphereRadius, 2);
+            const wireMat = new THREE.MeshBasicMaterial({
+                color: 0x93c5fd,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.16
+            });
+            const wireSphere = new THREE.Mesh(icoGeo, wireMat);
+            globeGroup.add(wireSphere);
+
+            // 2. Các nút tri thức phát sáng trên bề mặt quả cầu
+            const vertices = icoGeo.attributes.position;
+            const uniquePoints = [];
+            const seen = new Set();
+            for (let i = 0; i < vertices.count; i++) {
+                const vx = vertices.getX(i);
+                const vy = vertices.getY(i);
+                const vz = vertices.getZ(i);
+                const key = `${vx.toFixed(2)}_${vy.toFixed(2)}_${vz.toFixed(2)}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    uniquePoints.push(new THREE.Vector3(vx, vy, vz));
+                }
+            }
+
+            const nodeGeo = new THREE.SphereGeometry(0.065, 10, 10);
+            const nodeMat = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.92
+            });
+
+            uniquePoints.forEach((pt, idx) => {
+                const node = new THREE.Mesh(nodeGeo, nodeMat);
+                node.position.copy(pt);
+                if (idx % 3 === 0) node.scale.setScalar(1.45);
+                wireSphere.add(node);
+            });
+
+            // 3. Các vòng quỹ đạo elip xoay đa chiều giống ảnh mẫu
+            const orbitConfigs = [
+                { rx: 4.3, rz: 2.3, rotX: 0.45, rotY: 0.25, rotZ: -0.35, opacity: 0.35 },
+                { rx: 4.7, rz: 2.1, rotX: -0.55, rotY: -0.35, rotZ: 0.42, opacity: 0.28 },
+                { rx: 3.9, rz: 2.6, rotX: 0.85, rotY: 0.15, rotZ: 0.15, opacity: 0.22 }
+            ];
+
+            const orbitCurves = [];
+            orbitConfigs.forEach(cfg => {
+                const curve = new THREE.EllipseCurve(0, 0, cfg.rx, cfg.rz, 0, Math.PI * 2, false, 0);
+                const pts2D = curve.getPoints(120);
+                const pts3D = pts2D.map(p => new THREE.Vector3(p.x, 0, p.y));
+                const orbitGeo = new THREE.BufferGeometry().setFromPoints(pts3D);
+                const orbitMat = new THREE.LineBasicMaterial({
+                    color: 0xe2e8f0,
+                    transparent: true,
+                    opacity: cfg.opacity
+                });
+                const orbitLine = new THREE.Line(orbitGeo, orbitMat);
+                orbitLine.rotation.set(cfg.rotX, cfg.rotY, cfg.rotZ);
+                globeGroup.add(orbitLine);
+                orbitCurves.push({ curve, mesh: orbitLine });
+            });
+
+            // 4. Hàm tạo mô hình Chim Hạc Giấy 3D (Origami Paper Crane)
+            function createOrigamiCrane(scale = 0.28) {
+                const crane = new THREE.Group();
+                const paperMat = new THREE.MeshStandardMaterial({
+                    color: 0xffffff,
+                    emissive: 0xbae6fd,
+                    emissiveIntensity: 0.45,
+                    roughness: 0.3,
+                    metalness: 0.1,
+                    side: THREE.DoubleSide
+                });
+
+                // Thân chóp đôi origami
+                const bodyGeo = new THREE.ConeGeometry(0.32, 1.1, 4);
+                bodyGeo.rotateX(Math.PI / 2);
+                const body = new THREE.Mesh(bodyGeo, paperMat);
+                crane.add(body);
+
+                // Cổ & đầu hướng về trước
+                const neckGeo = new THREE.ConeGeometry(0.11, 0.75, 3);
+                neckGeo.rotateX(Math.PI * 0.32);
+                const neck = new THREE.Mesh(neckGeo, paperMat);
+                neck.position.set(0, 0.22, 0.55);
+                crane.add(neck);
+
+                // Đuôi vút lên sau
+                const tailGeo = new THREE.ConeGeometry(0.1, 0.85, 3);
+                tailGeo.rotateX(-Math.PI * 0.28);
+                const tail = new THREE.Mesh(tailGeo, paperMat);
+                tail.position.set(0, 0.28, -0.55);
+                crane.add(tail);
+
+                // Cánh trái & phải (có thể vỗ nhẹ)
+                const wingShape = new THREE.BufferGeometry();
+                const wingVerts = new Float32Array([
+                    0, 0, 0.25,
+                    1.25, 0.25, -0.05,
+                    0, 0, -0.35
+                ]);
+                wingShape.setAttribute('position', new THREE.BufferAttribute(wingVerts, 3));
+                wingShape.computeVertexNormals();
+
+                const leftWing = new THREE.Mesh(wingShape, paperMat);
+                const rightWing = new THREE.Mesh(wingShape, paperMat);
+                rightWing.scale.x = -1;
+
+                crane.add(leftWing);
+                crane.add(rightWing);
+                crane.userData = { leftWing, rightWing };
+                crane.scale.setScalar(scale);
+                return crane;
+            }
+
+            // Gắn 3 chim hạc giấy bay dọc theo các quỹ đạo
+            const cranes = [
+                { mesh: createOrigamiCrane(0.34), orbitIndex: 0, speed: 0.14, offset: 0.2 },
+                { mesh: createOrigamiCrane(0.38), orbitIndex: 1, speed: 0.11, offset: 2.3 },
+                { mesh: createOrigamiCrane(0.26), orbitIndex: 2, speed: 0.16, offset: 4.5 }
+            ];
+
+            cranes.forEach(item => {
+                orbitCurves[item.orbitIndex].mesh.add(item.mesh);
+            });
+
+            /* ---------------------------------------------------------
+               C. BẦU TRỜI BỤI ÁNH SÁNG & NGÔI SAO LẤP LÁNH
+               --------------------------------------------------------- */
+            const starCount = 750;
+            const starPositions = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                starPositions[i * 3] = (Math.random() - 0.5) * 42;
+                starPositions[i * 3 + 1] = (Math.random() - 0.5) * 28;
+                starPositions[i * 3 + 2] = (Math.random() - 0.5) * 24 - 4;
+            }
+            const starsGeo = new THREE.BufferGeometry();
+            starsGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+            const starsMat = new THREE.PointsMaterial({
+                color: 0xdbeafe,
+                size: 0.065,
+                transparent: true,
+                opacity: 0.65
+            });
+            const starField = new THREE.Points(starsGeo, starsMat);
+            scene.add(starField);
+
+            /* ---------------------------------------------------------
+               D. TƯƠNG TÁC CHUỘT & CUỘN TRANG (PARALLAX 60FPS)
+               --------------------------------------------------------- */
+            let mouseX = 0, mouseY = 0;
+            let targetMouseX = 0, targetMouseY = 0;
+            let scrollY = window.scrollY;
+
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            }, { passive: true });
+
+            window.addEventListener('scroll', () => {
+                scrollY = window.scrollY;
+            }, { passive: true });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                updateGlobePlacement();
+            });
+
+            const clock = new THREE.Clock();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const elapsed = clock.getElapsedTime();
+
+                // Cập nhật shader sóng lụa 3D
+                waveMat.uniforms.uTime.value = elapsed;
+
+                // Làm mượt chuyển động chuột
+                mouseX += (targetMouseX - mouseX) * 0.05;
+                mouseY += (targetMouseY - mouseY) * 0.05;
+
+                // Xoay quả cầu tri thức liên tục + phản hồi chuột & cuộn trang
+                wireSphere.rotation.y = elapsed * 0.16 + mouseX * 0.35;
+                wireSphere.rotation.x = Math.sin(elapsed * 0.2) * 0.15 + mouseY * 0.25;
+
+                // Dịch chuyển nhẹ quả cầu theo scroll để tạo chiều sâu khi đọc các section dưới
+                const scrollProgress = Math.min(scrollY / 2500, 1);
+                globeGroup.rotation.y = scrollProgress * 1.4 + mouseX * 0.2;
+                globeGroup.rotation.x = -mouseY * 0.15;
+
+                // Cập nhật vị trí & vỗ cánh cho các chim hạc giấy trên quỹ đạo
+                cranes.forEach((c, idx) => {
+                    const orbitObj = orbitCurves[c.orbitIndex];
+                    const t = (elapsed * c.speed + c.offset) % 1;
+                    const tNext = (t + 0.01) % 1;
+
+                    const pos2D = orbitObj.curve.getPointAt(t);
+                    const next2D = orbitObj.curve.getPointAt(tNext);
+
+                    c.mesh.position.set(pos2D.x, 0, pos2D.y);
+                    c.mesh.lookAt(
+                        orbitObj.mesh.localToWorld(new THREE.Vector3(next2D.x, 0, next2D.y))
+                    );
+
+                    // Nhịp vỗ cánh nhẹ nhàng
+                    const flap = Math.sin(elapsed * 4.5 + idx * 1.7) * 0.32;
+                    c.mesh.userData.leftWing.rotation.z = flap;
+                    c.mesh.userData.rightWing.rotation.z = -flap;
+                });
+
+                // Bầu trời sao trôi nhẹ
+                starField.rotation.y = elapsed * 0.015 + mouseX * 0.05;
+                starField.rotation.x = mouseY * 0.04;
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+        }
+
+        /* -----------------------------------------------------------
+           5. SCROLL REVEAL OBSERVER & KHỞI TẠO
+           ----------------------------------------------------------- */
+        window.onload = function () {
+            // Render ngành mặc định (Công nghệ)
+            selectSector('tech');
+
+            // Khởi tạo giao diện Trắc nghiệm định hướng đa chiều
+            initQuizUI();
+
+            // Khởi chạy nền 3D Three.js
+            initThreeScene();
+
+            // Hiệu ứng hiện dần các section khi cuộn
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.12 });
+
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        };
+    </script>
+</body>
+</html>
